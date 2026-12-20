@@ -5,7 +5,7 @@ const sesClient = new SESClient({
   region: process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'us-east-1',
 });
 
-const RECIPIENT_EMAIL = process.env.RECIPIENT_EMAIL || 'ka09934147002@gmail.com';
+const RECIPIENT_EMAIL = process.env.RECIPIENT_EMAIL;
 const SENDER_EMAIL = process.env.SENDER_EMAIL || 'no-reply@aditya.weinventify.com';
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '*';
 
@@ -59,6 +59,17 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       statusCode: 405,
       headers: CORS_HEADERS,
       body: JSON.stringify({ error: 'Method Not Allowed. Use POST.' }),
+    };
+  }
+
+  if (!RECIPIENT_EMAIL || !RECIPIENT_EMAIL.trim()) {
+    console.error('RECIPIENT_EMAIL environment variable is not configured.');
+    return {
+      statusCode: 500,
+      headers: CORS_HEADERS,
+      body: JSON.stringify({
+        error: 'Failed to deliver message. Please try again later or contact directly via email.',
+      }),
     };
   }
 

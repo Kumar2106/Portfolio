@@ -120,7 +120,7 @@ jobs:
         env:
           INPUT_STAGE: ${{ inputs.stage }}
           AWS_REGION: ${{ secrets.AWS_REGION || 'ap-south-1' }}
-          RECIPIENT_EMAIL: ${{ secrets.CONTACT_RECIPIENT_EMAIL || 'ka09934147002@gmail.com' }}
+          RECIPIENT_EMAIL: ${{ secrets.CONTACT_RECIPIENT_EMAIL }}
           SENDER_EMAIL: ${{ secrets.CONTACT_SENDER_EMAIL || 'no-reply@aditya.weinventify.com' }}
           LAMBDA_BOUNDARY_ARN: ${{ vars.LAMBDA_BOUNDARY_ARN }}
         run: |
@@ -134,6 +134,7 @@ jobs:
           esac
 
           [ -n "$LAMBDA_BOUNDARY_ARN" ] || { echo "::error::Repository variable LAMBDA_BOUNDARY_ARN is not set (see iac/README.md, Backend Permissions Boundary Rollout)"; exit 1; }
+          [ -n "$RECIPIENT_EMAIL" ] || { echo "::error::Repository secret CONTACT_RECIPIENT_EMAIL is not set (see backend/README.md)"; exit 1; }
 
           cd backend
           sam deploy \

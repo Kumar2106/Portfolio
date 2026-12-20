@@ -7,8 +7,7 @@ Description: >
 Parameters:
   RecipientEmail:
     Type: String
-    Default: ka09934147002@gmail.com
-    Description: Destination email address where contact messages are delivered.
+    Description: Destination email address where contact messages are delivered (supplied by the CONTACT_RECIPIENT_EMAIL secret in CI, or --parameter-overrides locally).
   SenderEmail:
     Type: String
     Default: no-reply@aditya.weinventify.com

@@ -2,9 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { APIGatewayProxyEvent } from 'aws-lambda';
 
 // Mock AWS SES Client
-const { mockSend } = vi.hoisted(() => ({
-  mockSend: vi.fn(),
-}));
+const { mockSend } = vi.hoisted(() => {
+  process.env.RECIPIENT_EMAIL = 'recipient@example.com';
+  return {
+    mockSend: vi.fn(),
+  };
+});
 
 vi.mock('@aws-sdk/client-ses', () => {
   return {
@@ -226,5 +229,30 @@ describe('Contact Form Lambda Handler', () => {
 
     expect(response.statusCode).toBe(500);
     expect(JSON.parse(response.body).error).toContain('Failed to deliver message');
+  });
+
+  it('should return 500 without calling SES when RECIPIENT_EMAIL is unset', async () => {
+    const previous = process.env.RECIPIENT_EMAIL;
+    delete process.env.RECIPIENT_EMAIL;
+    vi.resetModules();
+
+    try {
+      const { handler: unconfiguredHandler } = await import('../src/index');
+      const event = createMockEvent({
+        body: JSON.stringify({
+          name: 'Visitor',
+          email: 'visitor@example.com',
+          message: 'Hello!',
+        }),
+      });
+
+      const response = await unconfiguredHandler(event);
+      expect(response.statusCode).toBe(500);
+      expect(mockSend).not.toHaveBeenCalled();
+      expect(JSON.parse(response.body).error).toContain('Failed to deliver message');
+    } finally {
+      process.env.RECIPIENT_EMAIL = previous;
+      vi.resetModules();
+    }
   });
 });
