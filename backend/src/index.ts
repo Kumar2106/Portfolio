@@ -1,5 +1,11 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
+import {
+  MAX_EMAIL_LENGTH,
+  MAX_MESSAGE_LENGTH,
+  MAX_NAME_LENGTH,
+  validateContactFields,
+} from './contact-rules';
 
 const sesClient = new SESClient({
   region: process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'us-east-1',
@@ -9,14 +15,7 @@ const RECIPIENT_EMAIL = process.env.RECIPIENT_EMAIL;
 const SENDER_EMAIL = process.env.SENDER_EMAIL || 'no-reply@aditya.weinventify.com';
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '*';
 
-const MAX_NAME_LENGTH = 100;
-const MAX_EMAIL_LENGTH = 254;
-const MAX_MESSAGE_LENGTH = 5000;
 const MIN_SUBMIT_MS = 3000;
-
-// Domain labels exclude '.', so every '.' has exactly one place to match and the regex can't backtrack
-// polynomially on crafted input (CodeQL js/polynomial-redos). Length is still checked first.
-const EMAIL_REGEX = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
@@ -123,8 +122,10 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       return successResponse();
     }
 
-    // Validate fields
-    if (!name || typeof name !== 'string' || !name.trim()) {
+    // Validate fields with the rules shared with the frontend (see contact-rules.ts)
+    const fieldErrors = validateContactFields({ name, email, message });
+
+    if (fieldErrors.name === 'required') {
       return {
         statusCode: 400,
         headers: CORS_HEADERS,
@@ -132,7 +133,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       };
     }
 
-    if (!email || typeof email !== 'string' || !email.trim()) {
+    if (fieldErrors.email === 'required') {
       return {
         statusCode: 400,
         headers: CORS_HEADERS,
@@ -140,7 +141,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       };
     }
 
-    if (!message || typeof message !== 'string' || !message.trim()) {
+    if (fieldErrors.message === 'required') {
       return {
         statusCode: 400,
         headers: CORS_HEADERS,
@@ -149,9 +150,9 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     }
 
     if (
-      name.trim().length > MAX_NAME_LENGTH ||
-      email.trim().length > MAX_EMAIL_LENGTH ||
-      message.trim().length > MAX_MESSAGE_LENGTH
+      fieldErrors.name === 'too_long' ||
+      fieldErrors.email === 'too_long' ||
+      fieldErrors.message === 'too_long'
     ) {
       return {
         statusCode: 400,
@@ -162,8 +163,8 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       };
     }
 
-    // Format check runs only after the length cap, so the regex never sees unbounded input
-    if (!EMAIL_REGEX.test(email.trim())) {
+    // The format check runs only after the length cap, so the regex never sees unbounded input
+    if (fieldErrors.email === 'invalid') {
       return {
         statusCode: 400,
         headers: CORS_HEADERS,
@@ -171,10 +172,15 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       };
     }
 
+    // Every field passed validation, so all three are non-empty strings
+    const validName = name as string;
+    const validEmail = email as string;
+    const validMessage = message as string;
+
     // Sanitize input
-    cleanName = name.trim().replace(/[\r\n]/g, ' ');
-    const cleanEmail = email.trim().replace(/[\r\n]/g, '');
-    cleanMessage = message.trim();
+    cleanName = validName.trim().replace(/[\r\n]/g, ' ');
+    const cleanEmail = validEmail.trim().replace(/[\r\n]/g, '');
+    cleanMessage = validMessage.trim();
 
     const timestamp = new Date().toUTCString();
 
