@@ -144,6 +144,16 @@ Add these in GitHub (`Settings` -> `Secrets and variables` -> `Actions`).
 **Variables** (optional; override the `cdk.json` context defaults)
 - `DOMAIN_NAME`: custom domain, e.g. `aditya.weinventify.com`
 - `DISTRIBUTION_ID`, `BUCKET_NAME`, `DISTRIBUTION_DOMAIN_NAME`: existing hosting resources to deploy into (all three must be set together)
+- `LAMBDA_BOUNDARY_ARN` (required for backend deployments): the `LambdaBoundaryArn` stack output
+
+#### Backend Permissions Boundary Rollout
+`PortfolioOidcStack` enforces a permissions boundary (`PortfolioLambdaBoundary`) on any Lambda execution role managed by `GitHubActionsPortfolioBackendDeployRole` so the deploy role cannot escalate privileges by granting admin permissions to a Lambda function.
+
+Rollout order:
+1. Deploy the OIDC stack locally (`cd iac && npx cdk deploy PortfolioOidcStack --profile personal`) so the boundary policy and new IAM conditions take effect.
+2. Set the GitHub repository variable `LAMBDA_BOUNDARY_ARN` from the `LambdaBoundaryArn` stack output.
+3. Merge/deploy the backend pipeline (`sam deploy`), which attaches the boundary to the existing Lambda execution role via `PutRolePermissionsBoundary`.
+4. Verify with `aws iam get-role --role-name <ContactFunctionRole> --query Role.PermissionsBoundary` and confirm the contact form still sends.
 
 ### Step 3: Automatic Deployment
 

@@ -27,6 +27,7 @@ export class PortfolioOidcStack extends cdk.Stack {
   public readonly oidcProvider: iam.IOpenIdConnectProvider;
   public readonly frontendDeployRole: iam.Role;
   public readonly backendDeployRole: iam.Role;
+  public readonly lambdaBoundary: iam.ManagedPolicy;
   /** Alias pointing to frontendDeployRole for backward compatibility */
   public readonly deployRole: iam.Role;
 
@@ -198,6 +199,32 @@ export class PortfolioOidcStack extends cdk.Stack {
     // =========================================================================
     // 4. BACKEND DEPLOYMENT ROLE (AWS SAM, Lambda, API Gateway, Amazon SES)
     // =========================================================================
+    this.lambdaBoundary = new iam.ManagedPolicy(this, 'PortfolioLambdaBoundary', {
+      managedPolicyName: 'PortfolioLambdaBoundary',
+      description: 'Permissions boundary capping IAM roles created for portfolio backend Lambdas',
+      statements: [
+        new iam.PolicyStatement({
+          sid: 'LambdaLogsAccess',
+          effect: iam.Effect.ALLOW,
+          actions: [
+            'logs:CreateLogGroup',
+            'logs:CreateLogStream',
+            'logs:PutLogEvents',
+          ],
+          resources: [
+            `arn:aws:logs:*:${this.account}:log-group:/aws/lambda/portfolio-*`,
+            `arn:aws:logs:*:${this.account}:log-group:/aws/lambda/portfolio-*:*`,
+          ],
+        }),
+        new iam.PolicyStatement({
+          sid: 'SESSendEmailAccess',
+          effect: iam.Effect.ALLOW,
+          actions: ['ses:SendEmail'],
+          resources: [`arn:aws:ses:*:${this.account}:identity/*`],
+        }),
+      ],
+    });
+
     this.backendDeployRole = new iam.Role(this, 'GitHubActionsBackendDeployRole', {
       roleName: 'GitHubActionsPortfolioBackendDeployRole',
       description: `Role assumed by GitHub Actions (${githubRepo}) for backend AWS SAM deployments`,
@@ -346,28 +373,44 @@ export class PortfolioOidcStack extends cdk.Stack {
       })
     );
 
-    // IAM pass role and execution role management for Lambda
+    // IAM execution role management for Lambda (scoped by permissions boundary)
+    const portfolioRoleResources = [
+      `arn:aws:iam::${this.account}:role/portfolio-*`,
+      `arn:aws:iam::${this.account}:role/Portfolio*`,
+    ];
+
+    this.backendDeployRole.addToPolicy(
+      new iam.PolicyStatement({
+        sid: 'IAMRoleReadAndTagSAMDeployment',
+        effect: iam.Effect.ALLOW,
+        actions: [
+          'iam:GetRole',
+          'iam:GetRolePolicy',
+          'iam:ListRolePolicies',
+          'iam:ListAttachedRolePolicies',
+          'iam:TagRole',
+          'iam:UntagRole',
+        ],
+        resources: portfolioRoleResources,
+      })
+    );
+
     this.backendDeployRole.addToPolicy(
       new iam.PolicyStatement({
         sid: 'IAMRoleSAMDeployment',
         effect: iam.Effect.ALLOW,
         actions: [
           'iam:CreateRole',
-          'iam:DeleteRole',
-          'iam:GetRole',
-          'iam:GetRolePolicy',
-          'iam:PassRole',
           'iam:PutRolePolicy',
           'iam:DeleteRolePolicy',
-          'iam:TagRole',
-          'iam:UntagRole',
-          'iam:ListRolePolicies',
-          'iam:ListAttachedRolePolicies',
+          'iam:PutRolePermissionsBoundary',
         ],
-        resources: [
-          `arn:aws:iam::${this.account}:role/portfolio-*`,
-          `arn:aws:iam::${this.account}:role/Portfolio*`,
-        ],
+        resources: portfolioRoleResources,
+        conditions: {
+          StringEquals: {
+            'iam:PermissionsBoundary': this.lambdaBoundary.managedPolicyArn,
+          },
+        },
       })
     );
 
@@ -379,10 +422,7 @@ export class PortfolioOidcStack extends cdk.Stack {
           'iam:AttachRolePolicy',
           'iam:DetachRolePolicy',
         ],
-        resources: [
-          `arn:aws:iam::${this.account}:role/portfolio-*`,
-          `arn:aws:iam::${this.account}:role/Portfolio*`,
-        ],
+        resources: portfolioRoleResources,
         conditions: {
           ArnEquals: {
             'iam:PolicyARN': [
@@ -390,7 +430,60 @@ export class PortfolioOidcStack extends cdk.Stack {
               iam.ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSLambdaVPCAccessExecutionRole').managedPolicyArn,
             ],
           },
+          StringEquals: {
+            'iam:PermissionsBoundary': this.lambdaBoundary.managedPolicyArn,
+          },
         },
+      })
+    );
+
+    this.backendDeployRole.addToPolicy(
+      new iam.PolicyStatement({
+        sid: 'IAMDeleteRoleSAMDeployment',
+        effect: iam.Effect.ALLOW,
+        actions: ['iam:DeleteRole'],
+        resources: portfolioRoleResources,
+        conditions: {
+          StringEquals: {
+            'iam:PermissionsBoundary': this.lambdaBoundary.managedPolicyArn,
+          },
+        },
+      })
+    );
+
+    this.backendDeployRole.addToPolicy(
+      new iam.PolicyStatement({
+        sid: 'IAMPassRoleSAMDeployment',
+        effect: iam.Effect.ALLOW,
+        actions: ['iam:PassRole'],
+        resources: portfolioRoleResources,
+        conditions: {
+          StringEquals: {
+            'iam:PassedToService': 'lambda.amazonaws.com',
+          },
+        },
+      })
+    );
+
+    this.backendDeployRole.addToPolicy(
+      new iam.PolicyStatement({
+        sid: 'DenyDeleteRolePermissionsBoundary',
+        effect: iam.Effect.DENY,
+        actions: ['iam:DeleteRolePermissionsBoundary'],
+        resources: ['*'],
+      })
+    );
+
+    this.backendDeployRole.addToPolicy(
+      new iam.PolicyStatement({
+        sid: 'DenyModifyLambdaBoundaryPolicy',
+        effect: iam.Effect.DENY,
+        actions: [
+          'iam:CreatePolicyVersion',
+          'iam:DeletePolicy',
+          'iam:SetDefaultPolicyVersion',
+        ],
+        resources: [this.lambdaBoundary.managedPolicyArn],
       })
     );
 
@@ -431,6 +524,12 @@ export class PortfolioOidcStack extends cdk.Stack {
       value: this.oidcProvider.openIdConnectProviderArn,
       description: 'ARN of the GitHub OIDC Identity Provider',
       exportName: `${this.stackName}-OidcProviderArn`,
+    });
+
+    new cdk.CfnOutput(this, 'LambdaBoundaryArn', {
+      value: this.lambdaBoundary.managedPolicyArn,
+      description: 'ARN of the IAM ManagedPolicy permissions boundary for backend Lambda roles (LAMBDA_BOUNDARY_ARN)',
+      exportName: `${this.stackName}-LambdaBoundaryArn`,
     });
   }
 }
