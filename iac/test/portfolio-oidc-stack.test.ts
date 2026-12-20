@@ -173,4 +173,156 @@ describe('PortfolioOidcStack', () => {
       }
     }
   });
+
+  describe('Frontend CDK bootstrap & execution policies', () => {
+    const frontendPolicyStatements: PolicyStatementJson[] = Object.values(iamPolicies)
+      .filter((res) =>
+        toArray(res.Properties?.Roles ?? []).some(
+          (roleRef: { Ref?: string }) =>
+            roleRef.Ref && roleRef.Ref.startsWith('GitHubActionsFrontendDeployRole')
+        )
+      )
+      .flatMap((res) => (res.Properties?.PolicyDocument?.Statement ?? []) as PolicyStatementJson[]);
+
+    const cdkResourceBoundaryEntry = Object.entries(managedPolicies).find(
+      ([, res]) => res.Properties?.ManagedPolicyName === 'PortfolioCdkResourceBoundary'
+    );
+    const cdkExecPolicyEntry = Object.entries(managedPolicies).find(
+      ([, res]) => res.Properties?.ManagedPolicyName === 'PortfolioCdkExecPolicy'
+    );
+
+    it('exports CdkExecPolicyArn and CdkResourceBoundaryArn outputs', () => {
+      expect(cdkResourceBoundaryEntry).toBeDefined();
+      expect(cdkExecPolicyEntry).toBeDefined();
+      expect(templateJson.Outputs?.CdkExecPolicyArn).toBeDefined();
+      expect(templateJson.Outputs?.CdkResourceBoundaryArn).toBeDefined();
+    });
+
+    it('restricts the frontend role to exactly CDKBootstrapRoleAssumption and SSMBootstrapLookup', () => {
+      const sids = frontendPolicyStatements.map((stmt) => stmt.Sid);
+      expect(sids).toEqual(['CDKBootstrapRoleAssumption', 'SSMBootstrapLookup']);
+    });
+
+    it('contains no cdk-* or hnb659fds in frontend role resources', () => {
+      for (const stmt of frontendPolicyStatements) {
+        for (const rawRes of toArray(stmt.Resource ?? [])) {
+          const res = resourceToString(rawRes);
+          expect(res).not.toContain('cdk-*');
+          expect(res).not.toContain('hnb659fds');
+        }
+      }
+    });
+
+    it('enforces PortfolioCdkResourceBoundary on all IAM write actions except Get/Tag/Untag/PassRole in PortfolioCdkExecPolicy', () => {
+      expect(cdkResourceBoundaryEntry).toBeDefined();
+      expect(cdkExecPolicyEntry).toBeDefined();
+
+      const [boundaryLogicalId] = cdkResourceBoundaryEntry!;
+      const expectedBoundaryRef = { Ref: boundaryLogicalId };
+      const [, execPolicyRes] = cdkExecPolicyEntry!;
+      const statements = (execPolicyRes.Properties?.PolicyDocument?.Statement ??
+        []) as PolicyStatementJson[];
+
+      const allowedUnboundedIam = new Set([
+        'iam:GetRole',
+        'iam:GetRolePolicy',
+        'iam:TagRole',
+        'iam:UntagRole',
+        'iam:PassRole',
+      ]);
+
+      const iamWriteStatements = statements.filter((stmt) => {
+        if (stmt.Effect !== 'Allow') return false;
+        return toArray(stmt.Action).some(
+          (action) => action.startsWith('iam:') && !allowedUnboundedIam.has(action)
+        );
+      });
+
+      expect(iamWriteStatements.length).toBeGreaterThan(0);
+      for (const stmt of iamWriteStatements) {
+        expect(stmt.Condition?.StringEquals?.['iam:PermissionsBoundary']).toEqual(
+          expectedBoundaryRef
+        );
+      }
+    });
+
+    it('limits iam:PassRole in PortfolioCdkExecPolicy to lambda.amazonaws.com', () => {
+      expect(cdkExecPolicyEntry).toBeDefined();
+      const [, execPolicyRes] = cdkExecPolicyEntry!;
+      const statements = (execPolicyRes.Properties?.PolicyDocument?.Statement ??
+        []) as PolicyStatementJson[];
+
+      const passRoleStatements = statements.filter(
+        (stmt) => stmt.Effect === 'Allow' && toArray(stmt.Action).includes('iam:PassRole')
+      );
+
+      expect(passRoleStatements.length).toBeGreaterThan(0);
+      for (const stmt of passRoleStatements) {
+        expect(stmt.Condition?.StringEquals?.['iam:PassedToService']).toBe(
+          'lambda.amazonaws.com'
+        );
+      }
+    });
+
+    it('keeps both new policies free of wildcard service actions', () => {
+      expect(cdkResourceBoundaryEntry).toBeDefined();
+      expect(cdkExecPolicyEntry).toBeDefined();
+
+      const forbiddenActions = new Set([
+        '*',
+        'iam:*',
+        'sts:*',
+        's3:*',
+        'lambda:*',
+        'cloudformation:*',
+      ]);
+
+      for (const [, policyRes] of [cdkResourceBoundaryEntry!, cdkExecPolicyEntry!]) {
+        const statements = (policyRes.Properties?.PolicyDocument?.Statement ??
+          []) as PolicyStatementJson[];
+        expect(statements.length).toBeGreaterThan(0);
+        for (const stmt of statements) {
+          for (const action of toArray(stmt.Action)) {
+            expect(forbiddenActions.has(action.toLowerCase())).toBe(false);
+          }
+        }
+      }
+    });
+
+    it('includes both Deny statements in PortfolioCdkExecPolicy', () => {
+      expect(cdkResourceBoundaryEntry).toBeDefined();
+      expect(cdkExecPolicyEntry).toBeDefined();
+
+      const [boundaryLogicalId] = cdkResourceBoundaryEntry!;
+      const [, execPolicyRes] = cdkExecPolicyEntry!;
+      const statements = (execPolicyRes.Properties?.PolicyDocument?.Statement ??
+        []) as PolicyStatementJson[];
+
+      const denyDeleteBoundary = statements.filter(
+        (stmt) =>
+          stmt.Effect === 'Deny' &&
+          toArray(stmt.Action).includes('iam:DeleteRolePermissionsBoundary')
+      );
+      expect(denyDeleteBoundary.length).toBeGreaterThan(0);
+
+      const requiredDeniedPolicyActions = [
+        'iam:CreatePolicyVersion',
+        'iam:DeletePolicy',
+        'iam:SetDefaultPolicyVersion',
+      ];
+      const denyModifyPolicies = statements.filter(
+        (stmt) =>
+          stmt.Effect === 'Deny' &&
+          requiredDeniedPolicyActions.every((action) => toArray(stmt.Action).includes(action))
+      );
+      expect(denyModifyPolicies.length).toBeGreaterThan(0);
+      for (const stmt of denyModifyPolicies) {
+        expect(toArray(stmt.Resource)).toContainEqual({ Ref: boundaryLogicalId });
+        const resourceStrings = toArray(stmt.Resource ?? []).map(resourceToString);
+        expect(
+          resourceStrings.some((res) => res.endsWith(':policy/PortfolioCdkExecPolicy'))
+        ).toBe(true);
+      }
+    });
+  });
 });

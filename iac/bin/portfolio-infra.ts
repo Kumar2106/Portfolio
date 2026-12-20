@@ -76,6 +76,8 @@ new PortfolioOidcStack(app, 'PortfolioOidcStack', {
     existingOidcProviderContext === true ||
     existingOidcProviderContext === 'true' ||
     process.env.EXISTING_OIDC_PROVIDER === 'true',
+  siteBucketName: existingBucketName,
+  distributionId: existingDistributionId,
   env,
   description: 'GitHub Actions OIDC Provider and IAM Role for automated portfolio deployment',
 });
@@ -89,5 +91,6 @@ new PortfolioStack(app, 'PortfolioStack', {
   existingDistributionId,
   existingDistributionDomainName,
   env,
+  synthesizer: new cdk.DefaultStackSynthesizer({ qualifier: 'portfolio' }),
   description: 'Production AWS infrastructure for Kumar Aditya Portfolio (S3, CloudFront OAC, SPA Routing)',
 });

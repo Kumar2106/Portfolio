@@ -162,6 +162,26 @@ Rollout order:
 4. Merge/deploy the backend pipeline (`sam deploy`), which attaches the boundary to the existing Lambda execution role via `PutRolePermissionsBoundary`.
 5. Verify with `aws iam get-role --role-name <ContactFunctionRole> --query Role.PermissionsBoundary` and confirm the contact form still sends.
 
+#### Frontend CDK bootstrap (qualifier `portfolio`)
+`PortfolioStack` uses a dedicated CDK bootstrap qualifier (`portfolio`) with a least-privilege execution policy (`PortfolioCdkExecPolicy`) and resource permissions boundary (`PortfolioCdkResourceBoundary`) instead of the shared default `hnb659fds` bootstrap.
+
+Rollout order:
+1. Deploy the OIDC stack locally (`cd iac && npx cdk deploy PortfolioOidcStack --profile personal`). From this point until step 4, the frontend pipeline on `main` cannot deploy; the live site is unaffected.
+2. Bootstrap once:
+   ```bash
+   npx cdk bootstrap aws://891377078590/ap-south-1 --qualifier portfolio --toolkit-stack-name CDKToolkitPortfolio --cloudformation-execution-policies "$CDK_EXEC_POLICY_ARN" --profile personal
+   ```
+   (`CDK_EXEC_POLICY_ARN` comes from the `CdkExecPolicyArn` stack output.)
+3. One-time: attach `CdkResourceBoundaryArn` to the existing `BucketDeployment` role. Use `aws cloudformation describe-stack-resources --stack-name PortfolioStack` to find the `AWS::IAM::Role` physical ID, then run `aws iam put-role-permissions-boundary --role-name "$ROLE_NAME" --permissions-boundary "$CDK_RESOURCE_BOUNDARY_ARN" --profile personal`.
+4. Merge. The frontend pipeline now deploys through `cdk-portfolio-*` roles.
+5. Verify:
+   - The pipeline run is green.
+   - `aws iam list-attached-role-policies --role-name cdk-portfolio-cfn-exec-role-891377078590-ap-south-1` shows only `PortfolioCdkExecPolicy`.
+   - The site still loads.
+
+> [!NOTE]
+> If `PortfolioStack` later creates new resource types (for example, once CDK owns the CloudFront distribution), `PortfolioCdkExecPolicy` must be extended in the same PR.
+
 ### Step 3: Automatic Deployment
 
 On pull requests to `main` that touch `frontend/**`, `iac/**` or the workflow file, `.github/workflows/deploy.yml` runs the frontend tests, builds the bundle, and synthesizes the CDK app. On push to `main` (or `workflow_dispatch`) it then:

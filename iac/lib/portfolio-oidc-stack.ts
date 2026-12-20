@@ -21,6 +21,18 @@ export interface PortfolioOidcStackProps extends cdk.StackProps {
    * @default 'refs/heads/main'
    */
   readonly branchFilter?: string;
+
+  /**
+   * Existing S3 site bucket name for PortfolioCdkResourceBoundary.
+   * @default 'kumar-aditya-portfolio'
+   */
+  readonly siteBucketName?: string;
+
+  /**
+   * Existing CloudFront distribution ID for PortfolioCdkResourceBoundary.
+   * @default 'E2GV3YO0H8G1TK'
+   */
+  readonly distributionId?: string;
 }
 
 export class PortfolioOidcStack extends cdk.Stack {
@@ -28,6 +40,8 @@ export class PortfolioOidcStack extends cdk.Stack {
   public readonly frontendDeployRole: iam.Role;
   public readonly backendDeployRole: iam.Role;
   public readonly lambdaBoundary: iam.ManagedPolicy;
+  public readonly cdkResourceBoundary: iam.ManagedPolicy;
+  public readonly cdkExecPolicy: iam.ManagedPolicy;
   /** Alias pointing to frontendDeployRole for backward compatibility */
   public readonly deployRole: iam.Role;
 
@@ -77,8 +91,186 @@ export class PortfolioOidcStack extends cdk.Stack {
     const oidcPrincipal = new iam.OpenIdConnectPrincipal(this.oidcProvider, conditions);
 
     // =========================================================================
-    // 3. FRONTEND DEPLOYMENT ROLE (AWS CDK, S3 Origin, CloudFront CDN)
+    // 3. FRONTEND DEPLOYMENT ROLE (AWS CDK, qualifier: portfolio)
     // =========================================================================
+    const siteBucketName =
+      props?.siteBucketName || this.node.tryGetContext('bucketName') || 'kumar-aditya-portfolio';
+    const distributionId =
+      props?.distributionId || this.node.tryGetContext('distributionId') || 'E2GV3YO0H8G1TK';
+
+    this.cdkResourceBoundary = new iam.ManagedPolicy(this, 'PortfolioCdkResourceBoundary', {
+      managedPolicyName: 'PortfolioCdkResourceBoundary',
+      description: 'Permissions boundary capping IAM roles created by PortfolioStack',
+      statements: [
+        new iam.PolicyStatement({
+          sid: 'FrontendLambdaLogsAccess',
+          effect: iam.Effect.ALLOW,
+          actions: [
+            'logs:CreateLogGroup',
+            'logs:CreateLogStream',
+            'logs:PutLogEvents',
+          ],
+          resources: [
+            `arn:aws:logs:*:${this.account}:log-group:/aws/lambda/PortfolioStack-*`,
+            `arn:aws:logs:*:${this.account}:log-group:/aws/lambda/PortfolioStack-*:*`,
+          ],
+        }),
+        new iam.PolicyStatement({
+          sid: 'CdkPortfolioAssetsRead',
+          effect: iam.Effect.ALLOW,
+          actions: [
+            's3:GetObject',
+            's3:ListBucket',
+            's3:GetBucketLocation',
+          ],
+          resources: [
+            `arn:aws:s3:::cdk-portfolio-assets-${this.account}-*`,
+            `arn:aws:s3:::cdk-portfolio-assets-${this.account}-*/*`,
+          ],
+        }),
+        new iam.PolicyStatement({
+          sid: 'PortfolioSiteBucketAccess',
+          effect: iam.Effect.ALLOW,
+          actions: [
+            's3:GetObject',
+            's3:ListBucket',
+            's3:GetBucketLocation',
+            's3:PutObject',
+            's3:DeleteObject',
+          ],
+          resources: [
+            `arn:aws:s3:::${siteBucketName}`,
+            `arn:aws:s3:::${siteBucketName}/*`,
+          ],
+        }),
+        new iam.PolicyStatement({
+          sid: 'PortfolioDistributionInvalidation',
+          effect: iam.Effect.ALLOW,
+          actions: [
+            'cloudfront:CreateInvalidation',
+            'cloudfront:GetInvalidation',
+          ],
+          resources: [
+            `arn:aws:cloudfront::${this.account}:distribution/${distributionId}`,
+          ],
+        }),
+      ],
+    });
+
+    const portfolioStackRoleResources = [
+      `arn:aws:iam::${this.account}:role/PortfolioStack-*`,
+    ];
+
+    this.cdkExecPolicy = new iam.ManagedPolicy(this, 'PortfolioCdkExecPolicy', {
+      managedPolicyName: 'PortfolioCdkExecPolicy',
+      description: 'Least-privilege CloudFormation execution policy for the portfolio CDK bootstrap',
+      statements: [
+        new iam.PolicyStatement({
+          sid: 'PortfolioStackIAMReadAndTag',
+          effect: iam.Effect.ALLOW,
+          actions: [
+            'iam:GetRole',
+            'iam:GetRolePolicy',
+            'iam:TagRole',
+            'iam:UntagRole',
+          ],
+          resources: portfolioStackRoleResources,
+        }),
+        new iam.PolicyStatement({
+          sid: 'PortfolioStackIAMRoleManagement',
+          effect: iam.Effect.ALLOW,
+          actions: [
+            'iam:CreateRole',
+            'iam:DeleteRole',
+            'iam:PutRolePolicy',
+            'iam:DeleteRolePolicy',
+            'iam:AttachRolePolicy',
+            'iam:DetachRolePolicy',
+            'iam:PutRolePermissionsBoundary',
+          ],
+          resources: portfolioStackRoleResources,
+          conditions: {
+            StringEquals: {
+              'iam:PermissionsBoundary': this.cdkResourceBoundary.managedPolicyArn,
+            },
+          },
+        }),
+        new iam.PolicyStatement({
+          sid: 'PortfolioStackIAMPassRole',
+          effect: iam.Effect.ALLOW,
+          actions: ['iam:PassRole'],
+          resources: portfolioStackRoleResources,
+          conditions: {
+            StringEquals: {
+              'iam:PassedToService': 'lambda.amazonaws.com',
+            },
+          },
+        }),
+        new iam.PolicyStatement({
+          sid: 'PortfolioStackLambdaManagement',
+          effect: iam.Effect.ALLOW,
+          actions: [
+            'lambda:CreateFunction',
+            'lambda:DeleteFunction',
+            'lambda:GetFunction',
+            'lambda:GetFunctionConfiguration',
+            'lambda:UpdateFunctionCode',
+            'lambda:UpdateFunctionConfiguration',
+            'lambda:TagResource',
+            'lambda:UntagResource',
+            'lambda:ListTags',
+            'lambda:InvokeFunction',
+          ],
+          resources: [
+            `arn:aws:lambda:*:${this.account}:function:PortfolioStack-*`,
+          ],
+        }),
+        new iam.PolicyStatement({
+          sid: 'PortfolioStackLambdaLayerManagement',
+          effect: iam.Effect.ALLOW,
+          actions: [
+            'lambda:PublishLayerVersion',
+            'lambda:DeleteLayerVersion',
+            'lambda:GetLayerVersion',
+          ],
+          resources: [
+            `arn:aws:lambda:*:${this.account}:layer:DeployFrontendAssetsAwsCliLayer*`,
+            `arn:aws:lambda:*:${this.account}:layer:DeployFrontendAssetsAwsCliLayer*:*`,
+          ],
+        }),
+        new iam.PolicyStatement({
+          sid: 'PortfolioStackAssetsRead',
+          effect: iam.Effect.ALLOW,
+          actions: ['s3:GetObject'],
+          resources: [
+            `arn:aws:s3:::cdk-portfolio-assets-${this.account}-*/*`,
+          ],
+        }),
+        new iam.PolicyStatement({
+          sid: 'DenyDeletePortfolioRoleBoundary',
+          effect: iam.Effect.DENY,
+          actions: ['iam:DeleteRolePermissionsBoundary'],
+          resources: ['*'],
+        }),
+      ],
+    });
+
+    this.cdkExecPolicy.addStatements(
+      new iam.PolicyStatement({
+        sid: 'DenyModifyPortfolioCdkPolicies',
+        effect: iam.Effect.DENY,
+        actions: [
+          'iam:CreatePolicyVersion',
+          'iam:DeletePolicy',
+          'iam:SetDefaultPolicyVersion',
+        ],
+        resources: [
+          this.cdkResourceBoundary.managedPolicyArn,
+          `arn:aws:iam::${this.account}:policy/PortfolioCdkExecPolicy`,
+        ],
+      })
+    );
+
     this.frontendDeployRole = new iam.Role(this, 'GitHubActionsFrontendDeployRole', {
       roleName: 'GitHubActionsPortfolioFrontendDeployRole',
       description: `Role assumed by GitHub Actions (${githubRepo}) for frontend AWS CDK deployments`,
@@ -87,111 +279,28 @@ export class PortfolioOidcStack extends cdk.Stack {
     });
     this.deployRole = this.frontendDeployRole;
 
-    // Permissions to assume CDK bootstrap roles
+    // Permissions to assume CDK bootstrap roles (portfolio qualifier only)
     this.frontendDeployRole.addToPolicy(
       new iam.PolicyStatement({
         sid: 'CDKBootstrapRoleAssumption',
         effect: iam.Effect.ALLOW,
         actions: ['sts:AssumeRole'],
         resources: [
-          `arn:aws:iam::${this.account}:role/cdk-*-deploy-role-${this.account}-*`,
-          `arn:aws:iam::${this.account}:role/cdk-*-file-publishing-role-${this.account}-*`,
-          `arn:aws:iam::${this.account}:role/cdk-*-lookup-role-${this.account}-*`,
+          `arn:aws:iam::${this.account}:role/cdk-portfolio-deploy-role-${this.account}-*`,
+          `arn:aws:iam::${this.account}:role/cdk-portfolio-file-publishing-role-${this.account}-*`,
+          `arn:aws:iam::${this.account}:role/cdk-portfolio-lookup-role-${this.account}-*`,
         ],
       })
     );
 
-    // SSM bootstrap version lookup
+    // SSM bootstrap version lookup (portfolio qualifier only)
     this.frontendDeployRole.addToPolicy(
       new iam.PolicyStatement({
         sid: 'SSMBootstrapLookup',
         effect: iam.Effect.ALLOW,
         actions: ['ssm:GetParameter', 'ssm:GetParameters'],
         resources: [
-          `arn:aws:ssm:*:${this.account}:parameter/cdk-bootstrap/*`,
-        ],
-      })
-    );
-
-    // CloudFormation permissions for Frontend stack
-    this.frontendDeployRole.addToPolicy(
-      new iam.PolicyStatement({
-        sid: 'CloudFormationFrontendDeployStatus',
-        effect: iam.Effect.ALLOW,
-        actions: [
-          'cloudformation:DescribeStacks',
-          'cloudformation:DescribeStackEvents',
-          'cloudformation:DescribeStackResources',
-          'cloudformation:DescribeStackResource',
-          'cloudformation:GetTemplate',
-          'cloudformation:GetTemplateSummary',
-          'cloudformation:ListStackResources',
-          'cloudformation:CreateStack',
-          'cloudformation:UpdateStack',
-          'cloudformation:DeleteStack',
-          'cloudformation:CreateChangeSet',
-          'cloudformation:ExecuteChangeSet',
-          'cloudformation:DescribeChangeSet',
-          'cloudformation:DeleteChangeSet',
-        ],
-        resources: [
-          `arn:aws:cloudformation:*:${this.account}:stack/Portfolio*/*`,
-          `arn:aws:cloudformation:*:${this.account}:changeSet/*/*`,
-        ],
-      })
-    );
-
-    // S3 bucket creation (kept separate: aws:ResourceAccount cannot be relied on before the bucket exists)
-    this.frontendDeployRole.addToPolicy(
-      new iam.PolicyStatement({
-        sid: 'S3FrontendBucketCreation',
-        effect: iam.Effect.ALLOW,
-        actions: ['s3:CreateBucket'],
-        resources: [`arn:aws:s3:::*portfolio*`],
-      })
-    );
-
-    // S3 asset deployment and bucket sync (scoped strictly to own AWS account)
-    this.frontendDeployRole.addToPolicy(
-      new iam.PolicyStatement({
-        sid: 'S3FrontendAssetDeployment',
-        effect: iam.Effect.ALLOW,
-        actions: [
-          's3:PutObject',
-          's3:GetObject',
-          's3:ListBucket',
-          's3:DeleteObject',
-          's3:GetBucketLocation',
-          's3:PutBucketVersioning',
-          's3:PutEncryptionConfiguration',
-          's3:PutBucketPolicy',
-          's3:PutBucketPublicAccessBlock',
-        ],
-        resources: [
-          `arn:aws:s3:::cdk-*-assets-${this.account}-*`,
-          `arn:aws:s3:::cdk-*-assets-${this.account}-*/*`,
-          `arn:aws:s3:::*portfolio*`,
-          `arn:aws:s3:::*portfolio*/*`,
-        ],
-        conditions: {
-          StringEquals: {
-            'aws:ResourceAccount': this.account,
-          },
-        },
-      })
-    );
-
-    // CloudFront cache invalidation
-    this.frontendDeployRole.addToPolicy(
-      new iam.PolicyStatement({
-        sid: 'CloudFrontInvalidation',
-        effect: iam.Effect.ALLOW,
-        actions: [
-          'cloudfront:CreateInvalidation',
-          'cloudfront:GetInvalidation',
-        ],
-        resources: [
-          `arn:aws:cloudfront::${this.account}:distribution/*`,
+          `arn:aws:ssm:*:${this.account}:parameter/cdk-bootstrap/portfolio/*`,
         ],
       })
     );
@@ -527,6 +636,18 @@ export class PortfolioOidcStack extends cdk.Stack {
       value: this.lambdaBoundary.managedPolicyArn,
       description: 'ARN of the IAM ManagedPolicy permissions boundary for backend Lambda roles (LAMBDA_BOUNDARY_ARN)',
       exportName: `${this.stackName}-LambdaBoundaryArn`,
+    });
+
+    new cdk.CfnOutput(this, 'CdkExecPolicyArn', {
+      value: this.cdkExecPolicy.managedPolicyArn,
+      description: 'ARN of the IAM ManagedPolicy CloudFormation execution policy for the portfolio CDK bootstrap',
+      exportName: `${this.stackName}-CdkExecPolicyArn`,
+    });
+
+    new cdk.CfnOutput(this, 'CdkResourceBoundaryArn', {
+      value: this.cdkResourceBoundary.managedPolicyArn,
+      description: 'ARN of the IAM ManagedPolicy permissions boundary for roles created by PortfolioStack',
+      exportName: `${this.stackName}-CdkResourceBoundaryArn`,
     });
   }
 }
