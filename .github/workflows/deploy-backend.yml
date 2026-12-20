@@ -133,6 +133,8 @@ jobs:
               ;;
           esac
 
+          [ -n "$LAMBDA_BOUNDARY_ARN" ] || { echo "::error::Repository variable LAMBDA_BOUNDARY_ARN is not set (see iac/README.md, Backend Permissions Boundary Rollout)"; exit 1; }
+
           cd backend
           sam deploy \
             --stack-name portfolio-contact-api \

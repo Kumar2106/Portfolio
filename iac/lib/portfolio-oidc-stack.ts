@@ -199,6 +199,8 @@ export class PortfolioOidcStack extends cdk.Stack {
     // =========================================================================
     // 4. BACKEND DEPLOYMENT ROLE (AWS SAM, Lambda, API Gateway, Amazon SES)
     // =========================================================================
+    const samStackName = 'portfolio-contact-api';
+
     this.lambdaBoundary = new iam.ManagedPolicy(this, 'PortfolioLambdaBoundary', {
       managedPolicyName: 'PortfolioLambdaBoundary',
       description: 'Permissions boundary capping IAM roles created for portfolio backend Lambdas',
@@ -212,8 +214,8 @@ export class PortfolioOidcStack extends cdk.Stack {
             'logs:PutLogEvents',
           ],
           resources: [
-            `arn:aws:logs:*:${this.account}:log-group:/aws/lambda/portfolio-*`,
-            `arn:aws:logs:*:${this.account}:log-group:/aws/lambda/portfolio-*:*`,
+            `arn:aws:logs:*:${this.account}:log-group:/aws/lambda/${samStackName}-*`,
+            `arn:aws:logs:*:${this.account}:log-group:/aws/lambda/${samStackName}-*:*`,
           ],
         }),
         new iam.PolicyStatement({
@@ -347,8 +349,7 @@ export class PortfolioOidcStack extends cdk.Stack {
           'lambda:PublishVersion',
         ],
         resources: [
-          `arn:aws:lambda:*:${this.account}:function:portfolio-*`,
-          `arn:aws:lambda:*:${this.account}:function:Portfolio*`,
+          `arn:aws:lambda:*:${this.account}:function:${samStackName}-*`,
         ],
       })
     );
@@ -375,8 +376,7 @@ export class PortfolioOidcStack extends cdk.Stack {
 
     // IAM execution role management for Lambda (scoped by permissions boundary)
     const portfolioRoleResources = [
-      `arn:aws:iam::${this.account}:role/portfolio-*`,
-      `arn:aws:iam::${this.account}:role/Portfolio*`,
+      `arn:aws:iam::${this.account}:role/${samStackName}-*`,
     ];
 
     this.backendDeployRole.addToPolicy(

@@ -15,6 +15,18 @@ function toArray<T>(value: T | T[]): T[] {
   return Array.isArray(value) ? value : [value];
 }
 
+function resourceToString(resource: unknown): string {
+  if (typeof resource === 'string') return resource;
+  if (resource && typeof resource === 'object') {
+    const obj = resource as Record<string, unknown>;
+    if (typeof obj['Fn::Sub'] === 'string') return obj['Fn::Sub'];
+    if (Array.isArray(obj['Fn::Join']) && Array.isArray(obj['Fn::Join'][1])) {
+      return obj['Fn::Join'][1].map((part) => (typeof part === 'string' ? part : '*')).join('');
+    }
+  }
+  return JSON.stringify(resource);
+}
+
 describe('PortfolioOidcStack', () => {
   const app = new cdk.App();
   const stack = new PortfolioOidcStack(app, 'PortfolioOidcStack');
@@ -41,15 +53,24 @@ describe('PortfolioOidcStack', () => {
     expect(templateJson.Outputs?.LambdaBoundaryArn).toBeDefined();
   });
 
-  it('enforces iam:PermissionsBoundary on every Allow statement with iam:CreateRole or iam:PutRolePolicy', () => {
+  it('enforces iam:PermissionsBoundary on every Allow statement managing roles or policies', () => {
     expect(boundaryEntry).toBeDefined();
     const [boundaryLogicalId] = boundaryEntry!;
     const expectedBoundaryRef = { Ref: boundaryLogicalId };
 
+    const boundaryConditionedActions = new Set([
+      'iam:CreateRole',
+      'iam:PutRolePolicy',
+      'iam:DeleteRolePolicy',
+      'iam:AttachRolePolicy',
+      'iam:DetachRolePolicy',
+      'iam:DeleteRole',
+      'iam:PutRolePermissionsBoundary',
+    ]);
+
     const matchingStatements = backendPolicyStatements.filter((stmt) => {
       if (stmt.Effect !== 'Allow') return false;
-      const actions = toArray(stmt.Action);
-      return actions.includes('iam:CreateRole') || actions.includes('iam:PutRolePolicy');
+      return toArray(stmt.Action).some((action) => boundaryConditionedActions.has(action));
     });
 
     expect(matchingStatements.length).toBeGreaterThan(0);
@@ -98,5 +119,50 @@ describe('PortfolioOidcStack', () => {
     );
 
     expect(denyDeleteBoundary.length).toBeGreaterThan(0);
+  });
+
+  it('explicitly denies modifying or deleting the boundary policy', () => {
+    expect(boundaryEntry).toBeDefined();
+    const [boundaryLogicalId] = boundaryEntry!;
+    const expectedBoundaryRef = { Ref: boundaryLogicalId };
+
+    const requiredDeniedActions = [
+      'iam:CreatePolicyVersion',
+      'iam:DeletePolicy',
+      'iam:SetDefaultPolicyVersion',
+    ];
+
+    const denyModifyBoundary = backendPolicyStatements.filter(
+      (stmt) =>
+        stmt.Effect === 'Deny' &&
+        requiredDeniedActions.every((action) => toArray(stmt.Action).includes(action))
+    );
+
+    expect(denyModifyBoundary.length).toBeGreaterThan(0);
+    for (const stmt of denyModifyBoundary) {
+      expect(toArray(stmt.Resource)).toContainEqual(expectedBoundaryRef);
+    }
+  });
+
+  it('scopes backend IAM role and Lambda resources strictly to portfolio-contact-api-*', () => {
+    const allowStatements = backendPolicyStatements.filter((stmt) => stmt.Effect === 'Allow');
+    expect(allowStatements.length).toBeGreaterThan(0);
+
+    for (const stmt of allowStatements) {
+      for (const rawRes of toArray(stmt.Resource ?? [])) {
+        const res = resourceToString(rawRes);
+        expect(res).not.toContain(':role/Portfolio');
+        expect(res).not.toContain(':function:Portfolio');
+        expect(res).not.toContain(':role/portfolio-*');
+        expect(res).not.toContain(':function:portfolio-*');
+
+        if (res.includes(':role/')) {
+          expect(res).toMatch(/:role\/portfolio-contact-api-/);
+        }
+        if (res.includes(':function:')) {
+          expect(res).toMatch(/:function:portfolio-contact-api-/);
+        }
+      }
+    }
   });
 });
