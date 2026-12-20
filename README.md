@@ -31,7 +31,6 @@ Portfolio/
 │   ├── cdk.json            # CDK configuration & context
 │   └── package.json        # CDK dependencies & scripts
 ├── .github/workflows/      # Automated CI/CD deployment pipelines
-├── .coderabbit.yaml        # Automated AI Code Review configuration
 └── README.md
 ```
 
@@ -61,7 +60,7 @@ Portfolio/
 * **Infrastructure as Code (IaC):** AWS CDK v2 (TypeScript), CloudFormation
 * **AWS Services:** Amazon S3 (Private), CloudFront CDN (Origin Access Control), Route 53, ACM (SSL/TLS), Lambda, API Gateway, SES
 * **Testing:** Vitest, Angular TestBed
-* **CI/CD & Automation:** GitHub Actions (OIDC keyless authentication), CodeRabbit AI PR Reviews
+* **CI/CD & Automation:** GitHub Actions (OIDC keyless authentication), PR-Agent AI PR reviews (Gemini)
 
 ---
 
