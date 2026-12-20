@@ -256,8 +256,7 @@ export class PortfolioOidcStack extends cdk.Stack {
           'cloudformation:DeleteChangeSet',
         ],
         resources: [
-          `arn:aws:cloudformation:*:${this.account}:stack/portfolio-*/*`,
-          `arn:aws:cloudformation:*:${this.account}:stack/Portfolio*/*`,
+          `arn:aws:cloudformation:*:${this.account}:stack/${samStackName}/*`,
           `arn:aws:cloudformation:*:${this.account}:stack/aws-sam-cli-managed-default/*`,
           `arn:aws:cloudformation:*:${this.account}:changeSet/*/*`,
           'arn:aws:cloudformation:*:aws:transform/*',
@@ -318,8 +317,6 @@ export class PortfolioOidcStack extends cdk.Stack {
         resources: [
           'arn:aws:s3:::aws-sam-cli-managed-*',
           'arn:aws:s3:::aws-sam-cli-managed-*/*',
-          `arn:aws:s3:::*portfolio*`,
-          `arn:aws:s3:::*portfolio*/*`,
         ],
         conditions: {
           StringEquals: {

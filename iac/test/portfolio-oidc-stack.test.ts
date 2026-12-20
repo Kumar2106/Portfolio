@@ -144,7 +144,7 @@ describe('PortfolioOidcStack', () => {
     }
   });
 
-  it('scopes backend IAM role and Lambda resources strictly to portfolio-contact-api-*', () => {
+  it('scopes backend IAM role, Lambda, CloudFormation, and S3 resources strictly to the SAM stack', () => {
     const allowStatements = backendPolicyStatements.filter((stmt) => stmt.Effect === 'Allow');
     expect(allowStatements.length).toBeGreaterThan(0);
 
@@ -155,12 +155,20 @@ describe('PortfolioOidcStack', () => {
         expect(res).not.toContain(':function:Portfolio');
         expect(res).not.toContain(':role/portfolio-*');
         expect(res).not.toContain(':function:portfolio-*');
+        expect(res).not.toContain(':stack/Portfolio');
+        expect(res).not.toContain(':stack/portfolio-*');
 
         if (res.includes(':role/')) {
           expect(res).toMatch(/:role\/portfolio-contact-api-/);
         }
         if (res.includes(':function:')) {
           expect(res).toMatch(/:function:portfolio-contact-api-/);
+        }
+        if (res.includes(':stack/')) {
+          expect(res).toMatch(/:stack\/(portfolio-contact-api|aws-sam-cli-managed-default)\/\*/);
+        }
+        if (res.startsWith('arn:aws:s3:::')) {
+          expect(res.toLowerCase()).not.toContain('portfolio');
         }
       }
     }
