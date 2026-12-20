@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ThemeService } from './theme.service';
 
-/** The test DOM has no localStorage, so each test installs its own in-memory one. */
+/** Whether the test DOM has a localStorage depends on the Node version, so each test installs its own. */
 function stubStorage(initial: Record<string, string> = {}): Map<string, string> {
   const store = new Map(Object.entries(initial));
   vi.stubGlobal('localStorage', {
@@ -74,6 +74,7 @@ describe('ThemeService', () => {
   });
 
   it('should fall back to the prompt when localStorage is missing', () => {
+    vi.stubGlobal('localStorage', undefined);
     const service = TestBed.inject(ThemeService);
 
     expect(service.showThemePrompt()).toBe(true);

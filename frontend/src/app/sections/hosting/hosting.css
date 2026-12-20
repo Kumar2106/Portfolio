@@ -39,6 +39,12 @@
   transition: fill var(--transition-normal), stroke var(--transition-normal), filter var(--transition-normal);
 }
 
+/* Before the split, the shared `.arch-node rect` transition outranked the one on `.node-bg` above.
+   That shared rule is now unscoped and would lose, so restate it here to keep the same timing. */
+.arch-node .node-bg {
+  transition: var(--transition-fast);
+}
+
 .node-icon {
   stroke: var(--text-secondary);
   fill: none;
