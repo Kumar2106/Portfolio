@@ -1,0 +1,29 @@
+:host {
+  display: contents;
+}
+
+.arch-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--color-primary);
+  border-radius: 4px;
+  padding: 1rem;
+  font-size: 0.9rem;
+}
+
+.arch-card.alt {
+  border-left-color: var(--color-secondary);
+}
+
+.arch-card h5 {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.arch-card p {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}

@@ -1,0 +1,199 @@
+:host {
+  display: contents;
+}
+
+/* --- Portfolio Hosting Standalone Section --- */
+.hosting-wrapper {
+  margin-top: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.hosting-intro-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 1.25rem 1.5rem;
+  backdrop-filter: blur(8px);
+}
+
+.hosting-intro-card p {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.hosting-intro-card strong {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* SVG Node Internal Styling */
+.node-bg {
+  fill: var(--bg-secondary);
+  stroke: var(--border-color);
+  stroke-width: 1.5;
+  rx: 8;
+  transition: fill var(--transition-normal), stroke var(--transition-normal), filter var(--transition-normal);
+}
+
+.node-icon {
+  stroke: var(--text-secondary);
+  fill: none;
+  transition: stroke var(--transition-normal), transform var(--transition-normal);
+}
+
+.node-title {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 9px;
+  fill: var(--text-header);
+}
+
+.node-subtitle {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  fill: var(--text-muted);
+}
+
+/* Active glows on SVG nodes when hovered/active */
+.arch-node:hover .node-bg,
+.arch-node:focus .node-bg,
+.arch-node.active-glow .node-bg {
+  stroke: var(--color-primary);
+  fill: var(--color-primary-glow);
+  filter: drop-shadow(0 0 8px var(--color-primary-glow));
+}
+
+.arch-node.alt:hover .node-bg,
+.arch-node.alt:focus .node-bg,
+.arch-node.alt.active-glow .node-bg {
+  stroke: var(--color-secondary);
+  fill: var(--color-secondary-glow);
+  filter: drop-shadow(0 0 8px var(--color-secondary-glow));
+}
+
+.arch-node:hover .node-icon,
+.arch-node:focus .node-icon,
+.arch-node.active-glow .node-icon {
+  stroke: var(--color-primary);
+  transform: translateY(-2px);
+}
+
+.arch-node.alt:hover .node-icon,
+.arch-node.alt:focus .node-icon,
+.arch-node.alt.active-glow .node-icon {
+  stroke: var(--color-secondary);
+  transform: translateY(-2px);
+}
+
+/* Highlighting path on active flow */
+.flow-path.active-path {
+  stroke: var(--color-primary);
+  stroke-width: 2.2px;
+  stroke-dasharray: 6 3;
+  animation-duration: 20s;
+  filter: drop-shadow(0 0 4px var(--color-primary-glow));
+}
+
+.flow-path.alt.active-path {
+  stroke: var(--color-secondary);
+  filter: drop-shadow(0 0 4px var(--color-secondary-glow));
+}
+
+/* Path label text styling */
+.path-label {
+  font-family: var(--font-mono);
+  fill: var(--text-muted);
+  font-size: 7.5px;
+  font-weight: 500;
+  transition: fill var(--transition-normal), font-weight var(--transition-normal);
+}
+
+.path-label.alt {
+  fill: var(--text-muted);
+}
+
+/* Hosting Cards Grid */
+.hosting-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+}
+
+.hosting-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-top: 3px solid var(--border-color);
+  border-radius: 6px;
+  padding: 1.25rem;
+  transition: transform var(--transition-normal), border-color var(--transition-normal), box-shadow var(--transition-normal);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.hosting-card h4 {
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-header);
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hosting-card h4 svg {
+  color: var(--text-muted);
+  transition: color var(--transition-normal);
+}
+
+.hosting-card p {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* Active card styles matching theme */
+.hosting-card:hover,
+.hosting-card.active {
+  transform: translateY(-3px);
+  border-top-color: var(--color-primary);
+  border-color: rgba(0, 229, 255, 0.2);
+  box-shadow: 0 4px 20px rgba(0, 229, 255, 0.08);
+}
+
+.hosting-card:hover h4 svg,
+.hosting-card.active h4 svg {
+  color: var(--color-primary);
+}
+
+.hosting-card.alt:hover,
+.hosting-card.alt.active {
+  border-top-color: var(--color-secondary);
+  border-color: rgba(255, 153, 0, 0.2);
+  box-shadow: 0 4px 20px rgba(255, 153, 0, 0.08);
+}
+
+.hosting-card.alt:hover h4 svg,
+.hosting-card.alt.active h4 svg {
+  color: var(--color-secondary);
+}
+
+/* NOTE: this selector never matches. Angular scopes `body` as well, so it was already inactive in the
+   single-component stylesheet. Kept unchanged here; turning it on would change the light theme. */
+body.light-theme .hosting-card:hover,
+body.light-theme .hosting-card.active {
+  border-color: rgba(2, 132, 199, 0.25);
+  box-shadow: 0 4px 15px rgba(2, 132, 199, 0.06);
+}
+
+body.light-theme .hosting-card.alt:hover,
+body.light-theme .hosting-card.alt.active {
+  border-color: rgba(217, 119, 6, 0.25);
+  box-shadow: 0 4px 15px rgba(217, 119, 6, 0.06);
+}
