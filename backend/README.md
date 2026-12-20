@@ -13,7 +13,7 @@ graph LR
     Client[Portfolio Frontend] -- POST /contact --> APIGW[API Gateway (HTTP/REST)]
     APIGW -- Event Payload --> Lambda[AWS Lambda (Node.js 22)]
     Lambda -- SendEmailCommand --> SES[Amazon SES<br/>no-reply@aditya.weinventify.com]
-    SES -- Delivery --> Inbox[ka09934147002@gmail.com]
+    SES -- Delivery --> Inbox[Owner inbox]
 ```
 
 ### Key Highlights
@@ -88,7 +88,8 @@ DEPLOY_REGION=ap-south-1
 aws sesv2 create-email-identity --email-identity aditya.weinventify.com --region "$DEPLOY_REGION"
 
 # While the account is in the SES sandbox, the recipient must also be verified (click the emailed link)
-aws ses verify-email-identity --email-address ka09934147002@gmail.com --region "$DEPLOY_REGION"
+RECIPIENT_EMAIL=you@example.com   # the inbox that receives contact messages
+aws ses verify-email-identity --email-address "$RECIPIENT_EMAIL" --region "$DEPLOY_REGION"
 ```
 
 The sandbox limits sending to verified recipients (200 emails/day, 1/sec). That's enough here because every message goes to the one verified inbox, so SES production access isn't required. `POST /contact` is throttled to 1 request/sec (burst 1) to stay within the sandbox send rate.
@@ -105,11 +106,11 @@ Then build and deploy:
 sam build
 sam deploy --guided
 ```
-`sam deploy --guided` will prompt for `LambdaPermissionsBoundaryArn`; paste the `LambdaBoundaryArn` output there.
+`sam deploy --guided` will prompt for `LambdaPermissionsBoundaryArn` and `RecipientEmail`; paste the `LambdaBoundaryArn` output and your inbox address there.
 
 Or deploy using the pre-configured parameters in `samconfig.toml`:
 ```bash
-sam deploy --parameter-overrides LambdaPermissionsBoundaryArn="$BOUNDARY_ARN"
+sam deploy --parameter-overrides LambdaPermissionsBoundaryArn="$BOUNDARY_ARN" RecipientEmail="$RECIPIENT_EMAIL"
 ```
 CI gets the same value from the repository variable `LAMBDA_BOUNDARY_ARN`.
 
@@ -123,8 +124,12 @@ The backend has a dedicated deployment pipeline (`.github/workflows/deploy-backe
 #### Required GitHub Secrets & Variables
 - `AWS_BACKEND_ROLE_ARN`: IAM Role ARN for OIDC authentication (`GitHubActionsPortfolioBackendDeployRole`, output `BackendRoleArn` of `PortfolioOidcStack`).
 - `AWS_REGION`: Target AWS region (defaults to `ap-south-1`).
-- `CONTACT_RECIPIENT_EMAIL`: (Optional) Recipient email address (defaults to `ka09934147002@gmail.com`).
+- `CONTACT_RECIPIENT_EMAIL`: **(Required)** Destination email address for contact form submissions.
 - `CONTACT_SENDER_EMAIL`: (Optional) Sender address on a verified SES domain identity (defaults to `no-reply@aditya.weinventify.com`).
+
+#### Rollout
+1. Before merging, create the repository secret `CONTACT_RECIPIENT_EMAIL` with the inbox address. Otherwise the backend deploy stops with an error.
+2. Merge. The backend pipeline deploys with the secret's value.
 
 #### CloudFormation Outputs
 Upon successful deployment, SAM outputs:

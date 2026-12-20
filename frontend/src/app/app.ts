@@ -9,6 +9,9 @@ import { FormsModule } from '@angular/forms';
   styleUrl: './app.css'
 })
 export class App implements OnDestroy {
+  // Public contact email
+  readonly contactEmail = 'ka09934147002@gmail.com';
+
   // Theme state
   protected readonly theme = signal<'dark' | 'light'>('dark');
   
@@ -382,7 +385,7 @@ export class App implements OnDestroy {
           this.formStatus.set('error');
         }
       } catch {
-        this.formErrorMessage.set('Network error. Please try again or email ka09934147002@gmail.com directly.');
+        this.formErrorMessage.set(`Network error. Please try again or email ${this.contactEmail} directly.`);
         this.formStatus.set('error');
       }
     } else {

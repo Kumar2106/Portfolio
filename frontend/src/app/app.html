@@ -1011,7 +1011,7 @@
             </div>
             <div class="method-details">
               <h4>Email</h4>
-              <p><a href="mailto:ka09934147002@gmail.com">ka09934147002@gmail.com</a></p>
+              <p><a [href]="'mailto:' + contactEmail">{{ contactEmail }}</a></p>
             </div>
           </div>
           
@@ -1061,7 +1061,7 @@
         } @else {
           @if (formStatus() === 'error') {
             <div class="form-error-alert" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #ef4444; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.9rem;">
-              <p style="margin: 0;">{{ formErrorMessage() || 'Failed to deliver message. Please try again or email ka09934147002@gmail.com directly.' }}</p>
+              <p style="margin: 0;">{{ formErrorMessage() || 'Failed to deliver message. Please try again or email ' + contactEmail + ' directly.' }}</p>
             </div>
           }
           <form (submit)="onSubmit($event)" class="contact-form">
