@@ -21,6 +21,9 @@ Parameters:
     Type: String
     Default: https://aditya.weinventify.com
     Description: Browser origin permitted to call the contact API (CORS).
+  LambdaPermissionsBoundaryArn:
+    Type: String
+    Description: ARN of the IAM ManagedPolicy permissions boundary attached to the Lambda execution role.
 
 Globals:
   Function:
@@ -29,6 +32,7 @@ Globals:
     Runtime: nodejs22.x
     Architectures:
       - arm64
+    PermissionsBoundary: !Ref LambdaPermissionsBoundaryArn
     Environment:
       Variables:
         RECIPIENT_EMAIL: !Ref RecipientEmail

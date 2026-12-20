@@ -94,14 +94,24 @@ aws ses verify-email-identity --email-address ka09934147002@gmail.com --region "
 The sandbox limits sending to verified recipients (200 emails/day, 1/sec). That's enough here because every message goes to the one verified inbox, so SES production access isn't required. `POST /contact` is throttled to 1 request/sec (burst 1) to stay within the sandbox send rate.
 
 #### 2. Deploy SAM Application
+Read the Lambda permissions boundary ARN from the OIDC stack output first:
+```bash
+BOUNDARY_ARN=$(aws cloudformation describe-stacks --stack-name PortfolioOidcStack \
+  --query "Stacks[0].Outputs[?OutputKey=='LambdaBoundaryArn'].OutputValue" --output text --profile personal)
+```
+
+Then build and deploy:
 ```bash
 sam build
 sam deploy --guided
 ```
+`sam deploy --guided` will prompt for `LambdaPermissionsBoundaryArn`; paste the `LambdaBoundaryArn` output there.
+
 Or deploy using the pre-configured parameters in `samconfig.toml`:
 ```bash
-sam deploy
+sam deploy --parameter-overrides LambdaPermissionsBoundaryArn="$BOUNDARY_ARN"
 ```
+CI gets the same value from the repository variable `LAMBDA_BOUNDARY_ARN`.
 
 #### 3. Automated CI/CD Deployment via GitHub Actions
 The backend has a dedicated deployment pipeline (`.github/workflows/deploy-backend.yml`) that automatically builds, tests, validates, and deploys changes on push to `main`:

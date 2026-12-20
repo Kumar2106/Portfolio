@@ -63,6 +63,25 @@ Copy the stack outputs into your GitHub repository secrets:
 - `AWS_BACKEND_ROLE_ARN`: Value of `BackendRoleArn`
 - `AWS_REGION`: `ap-south-1` (or your target region)
 
+And into your GitHub repository variables:
+- `LAMBDA_BOUNDARY_ARN`: Value of `LambdaBoundaryArn`
+
+#### Backend Permissions Boundary Rollout
+`PortfolioOidcStack` attaches a permissions boundary (`PortfolioLambdaBoundary`) to any Lambda execution role created or modified by the backend deploy role so that the deploy role cannot escalate privileges by granting admin permissions to a Lambda function.
+
+Rollout order:
+1. Deploy the OIDC stack locally (`cd iac && npx cdk deploy PortfolioOidcStack --profile personal`) so the boundary policy and new IAM conditions take effect.
+2. Set the GitHub repository variable `LAMBDA_BOUNDARY_ARN` from the `LambdaBoundaryArn` stack output.
+3. **One-time: attach the boundary to the existing contact Lambda role yourself**, with your own admin profile (not the CI role). This makes the first pipeline deploy start from a role that already has the boundary:
+   ```bash
+   ROLE_NAME=$(aws cloudformation describe-stack-resources --stack-name portfolio-contact-api \
+     --logical-resource-id ContactFunctionRole --query "StackResources[0].PhysicalResourceId" --output text --profile personal)
+   aws iam put-role-permissions-boundary --role-name "$ROLE_NAME" --permissions-boundary "$BOUNDARY_ARN" --profile personal
+   ```
+   (`BOUNDARY_ARN` comes from the `LambdaBoundaryArn` output, as in the step above.) Then check that the contact form still sends, **before** merging. That confirms the boundary still allows everything the function needs (logs + SES).
+4. Run the backend deployment pipeline (`sam deploy`), which attaches the boundary to the existing Lambda execution role via `PutRolePermissionsBoundary`.
+5. Verify with `aws iam get-role --role-name <ContactFunctionRole> --query Role.PermissionsBoundary` and confirm the contact form still sends.
+
 ---
 
 ### 2. Deploy Portfolio Hosting Infrastructure

@@ -122,6 +122,7 @@ jobs:
           AWS_REGION: ${{ secrets.AWS_REGION || 'ap-south-1' }}
           RECIPIENT_EMAIL: ${{ secrets.CONTACT_RECIPIENT_EMAIL || 'ka09934147002@gmail.com' }}
           SENDER_EMAIL: ${{ secrets.CONTACT_SENDER_EMAIL || 'no-reply@aditya.weinventify.com' }}
+          LAMBDA_BOUNDARY_ARN: ${{ vars.LAMBDA_BOUNDARY_ARN }}
         run: |
           STAGE="${INPUT_STAGE:-prod}"
           case "$STAGE" in
@@ -131,6 +132,8 @@ jobs:
               exit 1
               ;;
           esac
+
+          [ -n "$LAMBDA_BOUNDARY_ARN" ] || { echo "::error::Repository variable LAMBDA_BOUNDARY_ARN is not set (see iac/README.md, Backend Permissions Boundary Rollout)"; exit 1; }
 
           cd backend
           sam deploy \
@@ -143,7 +146,8 @@ jobs:
             --parameter-overrides \
               RecipientEmail="$RECIPIENT_EMAIL" \
               SenderEmail="$SENDER_EMAIL" \
-              StageName="$STAGE"
+              StageName="$STAGE" \
+              LambdaPermissionsBoundaryArn="$LAMBDA_BOUNDARY_ARN"
 
       - name: Log Deployed API Endpoints
         env:
