@@ -244,8 +244,14 @@ describe('Contact Form Lambda Handler', () => {
       );
       const loggedMeta = errorSpy.mock.calls.find(([tag]) => tag === 'contact: send_failed')?.[1] as Record<string, unknown>;
       expect(loggedMeta).not.toHaveProperty('email');
-      expect(JSON.stringify(loggedMeta)).not.toContain('alex@example.com');
-      expect(JSON.stringify(loggedMeta)).not.toContain('Hello!');
+      expect(loggedMeta).not.toHaveProperty('name');
+      expect(loggedMeta).not.toHaveProperty('message');
+
+      // Check every argument of every console.error call, not just the send_failed metadata
+      const allLogged = JSON.stringify(errorSpy.mock.calls);
+      for (const visitorValue of ['Alex', 'alex@example.com', 'Hello!']) {
+        expect(allLogged).not.toContain(visitorValue);
+      }
     } finally {
       errorSpy.mockRestore();
     }

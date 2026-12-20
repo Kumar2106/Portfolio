@@ -134,7 +134,12 @@ The backend has a dedicated deployment pipeline (`.github/workflows/deploy-backe
 
 #### Rollout
 1. Before merging, create the repository secret `CONTACT_RECIPIENT_EMAIL` with the inbox address. Otherwise the backend deploy stops with an error.
-2. Merge. The backend pipeline deploys with the secret's value.
+2. If the change adds AWS resource types that the backend deploy role can't manage yet (for example, the SNS topic and CloudWatch alarms), deploy the updated role policy **before** merging. No workflow deploys `PortfolioOidcStack`, so without this step the backend deploy is denied and rolls back:
+   ```bash
+   cd iac && npx cdk deploy PortfolioOidcStack --profile personal
+   ```
+3. Merge. The backend pipeline deploys with the secret's value.
+4. After the first deploy that creates the alarm topic, confirm the SNS subscription once from the "AWS Notification – Subscription Confirmation" email. Until then, alarm emails aren't delivered.
 
 #### CloudFormation Outputs
 Upon successful deployment, SAM outputs:
