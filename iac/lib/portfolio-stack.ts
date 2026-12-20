@@ -3,6 +3,7 @@ import * as path from 'path';
 import * as cdk from 'aws-cdk-lib';
 import {
   aws_s3 as s3,
+  aws_iam as iam,
   aws_cloudfront as cloudfront,
   aws_cloudfront_origins as origins,
   aws_s3_deployment as s3deploy,
@@ -33,6 +34,14 @@ export class PortfolioStack extends cdk.Stack {
 
   constructor(scope: Construct, id: string, props?: PortfolioStackProps) {
     super(scope, id, props);
+
+    iam.PermissionsBoundary.of(this).apply(
+      iam.ManagedPolicy.fromManagedPolicyName(
+        this,
+        'ResourceBoundary',
+        'PortfolioCdkResourceBoundary'
+      )
+    );
 
     if (props?.existingBucketName && props?.existingDistributionId) {
       if (!props.existingDistributionDomainName) {
