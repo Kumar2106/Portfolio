@@ -87,6 +87,9 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     };
   }
 
+  let cleanName = '';
+  let cleanMessage = '';
+
   try {
     if (!event.body) {
       return {
@@ -169,9 +172,9 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     }
 
     // Sanitize input
-    const cleanName = name.trim().replace(/[\r\n]/g, ' ');
+    cleanName = name.trim().replace(/[\r\n]/g, ' ');
     const cleanEmail = email.trim().replace(/[\r\n]/g, '');
-    const cleanMessage = message.trim();
+    cleanMessage = message.trim();
 
     const timestamp = new Date().toUTCString();
 
@@ -219,7 +222,14 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
 
     return successResponse();
   } catch (err: any) {
-    console.error('Error sending contact email via SES:', err);
+    console.error('contact: send_failed', {
+      errorName: err?.name,
+      errorMessage: err?.message,
+      sesRequestId: err?.$metadata?.requestId,
+      httpStatus: err?.$metadata?.httpStatusCode,
+      nameLength: cleanName.length,
+      messageLength: cleanMessage.length,
+    });
 
     return {
       statusCode: 500,

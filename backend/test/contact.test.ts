@@ -215,22 +215,40 @@ describe('Contact Form Lambda Handler', () => {
     expect(body.message).toContain('successfully');
   });
 
-  it('should handle SES delivery errors gracefully with 500', async () => {
+  it('should handle SES delivery errors gracefully with 500 and log structured metadata without PII', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     mockSend.mockRejectedValueOnce(new Error('SES Service Unavailable'));
 
-    const event = createMockEvent({
-      body: JSON.stringify({
-        name: 'Alex',
-        email: 'alex@example.com',
-        message: 'Hello!',
-        elapsedMs: 5000,
-      }),
-    });
+    try {
+      const event = createMockEvent({
+        body: JSON.stringify({
+          name: 'Alex',
+          email: 'alex@example.com',
+          message: 'Hello!',
+          elapsedMs: 5000,
+        }),
+      });
 
-    const response = await handler(event);
+      const response = await handler(event);
 
-    expect(response.statusCode).toBe(500);
-    expect(JSON.parse(response.body).error).toContain('Failed to deliver message');
+      expect(response.statusCode).toBe(500);
+      expect(JSON.parse(response.body).error).toContain('Failed to deliver message');
+
+      expect(errorSpy).toHaveBeenCalledWith(
+        'contact: send_failed',
+        expect.objectContaining({
+          errorMessage: 'SES Service Unavailable',
+          nameLength: 4,
+          messageLength: 6,
+        })
+      );
+      const loggedMeta = errorSpy.mock.calls.find(([tag]) => tag === 'contact: send_failed')?.[1] as Record<string, unknown>;
+      expect(loggedMeta).not.toHaveProperty('email');
+      expect(JSON.stringify(loggedMeta)).not.toContain('alex@example.com');
+      expect(JSON.stringify(loggedMeta)).not.toContain('Hello!');
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 
   it('should return 500 without calling SES when RECIPIENT_EMAIL is unset', async () => {

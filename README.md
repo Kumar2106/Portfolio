@@ -181,6 +181,7 @@ Each pipeline runs its test/validate job on pull requests to `main` that match i
   2. Validates the SAM template with `sam validate --lint` and runs `sam build`.
   3. Assumes the backend OIDC role (`AWS_BACKEND_ROLE_ARN`) and runs `sam deploy --resolve-s3`.
   4. Prints the public contact and health endpoints as workflow notices.
+  - **Error Alarms**: CloudWatch alarms on API Gateway 5XX responses and Lambda errors email the recipient through SNS; the subscription must be confirmed once from the AWS confirmation email.
 
 The default region for both pipelines is `ap-south-1` (override with the `AWS_REGION` secret).
 

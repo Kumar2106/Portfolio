@@ -493,6 +493,55 @@ export class PortfolioOidcStack extends cdk.Stack {
       })
     );
 
+    // CloudWatch alarms for SAM stack
+    this.backendDeployRole.addToPolicy(
+      new iam.PolicyStatement({
+        sid: 'CloudWatchAlarmsSAMDeployment',
+        effect: iam.Effect.ALLOW,
+        actions: [
+          'cloudwatch:PutMetricAlarm',
+          'cloudwatch:DeleteAlarms',
+          'cloudwatch:TagResource',
+          'cloudwatch:UntagResource',
+          'cloudwatch:ListTagsForResource',
+        ],
+        resources: [`arn:aws:cloudwatch:*:${this.account}:alarm:${samStackName}-*`],
+      })
+    );
+
+    // CloudFormation calls cloudwatch:DescribeAlarms without an alarm ARN (evaluated against '*')
+    this.backendDeployRole.addToPolicy(
+      new iam.PolicyStatement({
+        sid: 'CloudWatchAlarmsReadSAMDeployment',
+        effect: iam.Effect.ALLOW,
+        actions: ['cloudwatch:DescribeAlarms'],
+        resources: ['*'],
+      })
+    );
+
+    // SNS alarm topic and email subscription for SAM stack
+    this.backendDeployRole.addToPolicy(
+      new iam.PolicyStatement({
+        sid: 'SNSAlarmTopicSAMDeployment',
+        effect: iam.Effect.ALLOW,
+        actions: [
+          'sns:CreateTopic',
+          'sns:DeleteTopic',
+          'sns:GetTopicAttributes',
+          'sns:SetTopicAttributes',
+          'sns:Subscribe',
+          'sns:Unsubscribe',
+          'sns:GetSubscriptionAttributes',
+          'sns:SetSubscriptionAttributes',
+          'sns:ListSubscriptionsByTopic',
+          'sns:TagResource',
+          'sns:UntagResource',
+          'sns:ListTagsForResource',
+        ],
+        resources: [`arn:aws:sns:*:${this.account}:${samStackName}-*`],
+      })
+    );
+
     // IAM execution role management for Lambda (scoped by permissions boundary)
     const portfolioRoleResources = [
       `arn:aws:iam::${this.account}:role/${samStackName}-*`,

@@ -364,4 +364,47 @@ describe('PortfolioOidcStack', () => {
       expect(resStr).not.toContain('hnb659fds');
     });
   });
+
+  describe('Backend CloudWatch alarm and SNS permissions', () => {
+    const frontendPolicyStatements: PolicyStatementJson[] = Object.values(iamPolicies)
+      .filter((res) =>
+        toArray(res.Properties?.Roles ?? []).some(
+          (roleRef: { Ref?: string }) =>
+            roleRef.Ref && roleRef.Ref.startsWith('GitHubActionsFrontendDeployRole')
+        )
+      )
+      .flatMap((res) => (res.Properties?.PolicyDocument?.Statement ?? []) as PolicyStatementJson[]);
+
+    it('includes CloudWatchAlarmsSAMDeployment and SNSAlarmTopicSAMDeployment on the backend deploy role', () => {
+      const cwStmt = backendPolicyStatements.find(
+        (stmt) => stmt.Sid === 'CloudWatchAlarmsSAMDeployment'
+      );
+      const snsStmt = backendPolicyStatements.find(
+        (stmt) => stmt.Sid === 'SNSAlarmTopicSAMDeployment'
+      );
+
+      expect(cwStmt).toBeDefined();
+      expect(snsStmt).toBeDefined();
+
+      for (const stmt of [cwStmt!, snsStmt!]) {
+        expect(stmt.Effect).toBe('Allow');
+        const resources = toArray(stmt.Resource ?? []).map(resourceToString);
+        expect(resources.length).toBeGreaterThan(0);
+        for (const res of resources) {
+          expect(res).not.toBe('*');
+          expect(res).toMatch(/(:alarm:|:)portfolio-contact-api-\*/);
+        }
+      }
+    });
+
+    it('keeps CloudWatch and SNS actions off the frontend deploy role', () => {
+      for (const stmt of frontendPolicyStatements) {
+        for (const action of toArray(stmt.Action)) {
+          const lower = action.toLowerCase();
+          expect(lower.startsWith('cloudwatch:')).toBe(false);
+          expect(lower.startsWith('sns:')).toBe(false);
+        }
+      }
+    });
+  });
 });

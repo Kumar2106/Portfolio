@@ -21,6 +21,7 @@ graph LR
 - **Abuse Protection**: API Gateway throttling shared by all callers (`POST /contact` 1 req/s, burst 1, matching the SES sandbox send rate; other methods 2 req/s, burst 5) caps SES volume and cost, and CORS is restricted to the portfolio origin (`AllowedOrigin` parameter). Per-client limiting would require an AWS WAF rate-based rule. The Lambda handler also checks an off-screen honeypot field (`website`) to catch automated form fillers and requires a minimum elapsed time (`elapsedMs >= 3000`) between form load and submission; dropped submissions receive the normal `200` success response without calling SES.
 - **Amazon SES**: Dual HTML and plain-text email delivery with `Reply-To` automatically set to the sender's email.
 - **Least-Privilege IAM**: the function may only call `ses:SendEmail` with `ses:FromAddress` pinned to the configured sender, so it cannot send as any other address.
+- **Error Alarms**: CloudWatch alarms (`portfolio-contact-api-api-5xx` on API Gateway 5XX responses and `portfolio-contact-api-lambda-errors` on uncaught Lambda errors) email the recipient through SNS (`portfolio-contact-api-alarms`); the subscription must be confirmed once from the AWS confirmation email.
 - **ARM64 Architecture**: Low-latency, cost-efficient execution on AWS Graviton.
 
 ---
@@ -141,3 +142,4 @@ Upon successful deployment, SAM outputs:
 - `HealthApiEndpoint`: The `GET /health` URL.
 - `ContactFunctionArn`: The Lambda function ARN.
 - `ContactFunctionIamRole`: The IAM role generated for the contact Lambda.
+- `AlarmTopicArn`: SNS Topic ARN for CloudWatch error alarms.
