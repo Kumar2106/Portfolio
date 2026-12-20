@@ -93,7 +93,10 @@ Rollout order (run from `iac/`, and always pass `--profile personal` to `cdk syn
    ```
    (`CDK_EXEC_POLICY_ARN` comes from the `CdkExecPolicyArn` stack output.)
 3. One-time: attach `CdkResourceBoundaryArn` to the existing `BucketDeployment` role. Use `aws cloudformation describe-stack-resources --stack-name PortfolioStack` to find the `AWS::IAM::Role` physical ID, then run `aws iam put-role-permissions-boundary --role-name "$ROLE_NAME" --permissions-boundary "$CDK_RESOURCE_BOUNDARY_ARN" --profile personal`.
-4. **Test the restricted path locally:** `cd iac && npx cdk deploy PortfolioStack --profile personal`. The CLI assumes `cdk-portfolio-deploy-role`, so CloudFormation runs with `PortfolioCdkExecPolicy` exactly as CI will. If it fails with `AccessDenied`, the stack rolls back on its own. Add the missing action to `PortfolioCdkExecPolicy`, redeploy `PortfolioOidcStack`, and retry. Merge only after this succeeds.
+4. **Test the restricted path locally:** `cd iac && npx cdk deploy PortfolioStack --profile personal --no-previous-parameters`. This stores the new `/cdk-bootstrap/portfolio/version` path on the stack, so later CI deploys keep it.
+   > [!NOTE]
+   > The `personal` profile uses the account's root user, and root cannot assume roles. So the CLI makes its calls with root credentials, but it still passes `cdk-portfolio-cfn-exec-role` to CloudFormation. This test therefore verifies `PortfolioCdkExecPolicy`, while `cdk-portfolio-deploy-role` is verified on the first CI run after merge.
+   If it fails with `AccessDenied`, the stack rolls back on its own; add the missing action to `PortfolioCdkExecPolicy`, redeploy `PortfolioOidcStack`, and retry. Merge only after this succeeds.
 5. Merge. The frontend pipeline now deploys through `cdk-portfolio-*` roles.
 6. Verify:
    - The pipeline run is green.

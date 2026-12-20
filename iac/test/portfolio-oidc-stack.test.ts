@@ -21,7 +21,15 @@ function resourceToString(resource: unknown): string {
     const obj = resource as Record<string, unknown>;
     if (typeof obj['Fn::Sub'] === 'string') return obj['Fn::Sub'];
     if (Array.isArray(obj['Fn::Join']) && Array.isArray(obj['Fn::Join'][1])) {
-      return obj['Fn::Join'][1].map((part) => (typeof part === 'string' ? part : '*')).join('');
+      return obj['Fn::Join'][1]
+        .map((part) => {
+          if (typeof part === 'string') return part;
+          if (part && typeof part === 'object' && typeof (part as { Ref?: string }).Ref === 'string') {
+            return `\${${(part as { Ref: string }).Ref}}`;
+          }
+          return '*';
+        })
+        .join('');
     }
   }
   return JSON.stringify(resource);
@@ -335,6 +343,25 @@ describe('PortfolioOidcStack', () => {
       expect(() => new PortfolioOidcStack(emptyApp, 'MissingContextStack')).toThrow(
         /siteBucketName.*distributionId/
       );
+    });
+
+    it('allows PortfolioCdkExecPolicy to read only the portfolio bootstrap version parameter', () => {
+      expect(cdkExecPolicyEntry).toBeDefined();
+      const [, execPolicyRes] = cdkExecPolicyEntry!;
+      const statements = (execPolicyRes.Properties?.PolicyDocument?.Statement ??
+        []) as PolicyStatementJson[];
+
+      const ssmStmt = statements.find((stmt) => stmt.Sid === 'ReadPortfolioBootstrapVersion');
+      expect(ssmStmt).toBeDefined();
+      expect(ssmStmt!.Effect).toBe('Allow');
+      expect(toArray(ssmStmt!.Action)).toEqual(['ssm:GetParameter', 'ssm:GetParameters']);
+
+      const resources = toArray(ssmStmt!.Resource ?? []);
+      expect(resources).toHaveLength(1);
+      const resStr = resourceToString(resources[0]);
+      expect(resStr).toContain(':parameter/cdk-bootstrap/portfolio/version');
+      expect(resStr).not.toContain('*');
+      expect(resStr).not.toContain('hnb659fds');
     });
   });
 });

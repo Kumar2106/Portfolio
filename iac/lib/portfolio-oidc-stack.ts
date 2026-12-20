@@ -252,6 +252,14 @@ export class PortfolioOidcStack extends cdk.Stack {
           ],
         }),
         new iam.PolicyStatement({
+          sid: 'ReadPortfolioBootstrapVersion',
+          effect: iam.Effect.ALLOW,
+          actions: ['ssm:GetParameter', 'ssm:GetParameters'],
+          resources: [
+            `arn:aws:ssm:${this.region}:${this.account}:parameter/cdk-bootstrap/portfolio/version`,
+          ],
+        }),
+        new iam.PolicyStatement({
           sid: 'DenyDeletePortfolioRoleBoundary',
           effect: iam.Effect.DENY,
           actions: ['iam:DeleteRolePermissionsBoundary'],
