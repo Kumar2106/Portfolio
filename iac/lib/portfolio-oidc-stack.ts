@@ -24,13 +24,11 @@ export interface PortfolioOidcStackProps extends cdk.StackProps {
 
   /**
    * Existing S3 site bucket name for PortfolioCdkResourceBoundary.
-   * @default 'kumar-aditya-portfolio'
    */
   readonly siteBucketName?: string;
 
   /**
    * Existing CloudFront distribution ID for PortfolioCdkResourceBoundary.
-   * @default 'E2GV3YO0H8G1TK'
    */
   readonly distributionId?: string;
 }
@@ -93,10 +91,15 @@ export class PortfolioOidcStack extends cdk.Stack {
     // =========================================================================
     // 3. FRONTEND DEPLOYMENT ROLE (AWS CDK, qualifier: portfolio)
     // =========================================================================
-    const siteBucketName =
-      props?.siteBucketName || this.node.tryGetContext('bucketName') || 'kumar-aditya-portfolio';
+    const siteBucketName = props?.siteBucketName || this.node.tryGetContext('bucketName');
     const distributionId =
-      props?.distributionId || this.node.tryGetContext('distributionId') || 'E2GV3YO0H8G1TK';
+      props?.distributionId || this.node.tryGetContext('distributionId');
+
+    if (!siteBucketName || !distributionId) {
+      throw new Error(
+        'Both siteBucketName (context: bucketName) and distributionId (context: distributionId) must be provided for PortfolioCdkResourceBoundary.'
+      );
+    }
 
     this.cdkResourceBoundary = new iam.ManagedPolicy(this, 'PortfolioCdkResourceBoundary', {
       managedPolicyName: 'PortfolioCdkResourceBoundary',
@@ -171,6 +174,8 @@ export class PortfolioOidcStack extends cdk.Stack {
           actions: [
             'iam:GetRole',
             'iam:GetRolePolicy',
+            'iam:ListRolePolicies',
+            'iam:ListAttachedRolePolicies',
             'iam:TagRole',
             'iam:UntagRole',
           ],

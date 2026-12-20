@@ -165,16 +165,17 @@ Rollout order:
 #### Frontend CDK bootstrap (qualifier `portfolio`)
 `PortfolioStack` uses a dedicated CDK bootstrap qualifier (`portfolio`) with a least-privilege execution policy (`PortfolioCdkExecPolicy`) and resource permissions boundary (`PortfolioCdkResourceBoundary`) instead of the shared default `hnb659fds` bootstrap.
 
-Rollout order:
-1. Deploy the OIDC stack locally (`cd iac && npx cdk deploy PortfolioOidcStack --profile personal`). From this point until step 4, the frontend pipeline on `main` cannot deploy; the live site is unaffected.
-2. Bootstrap once:
+Rollout order (run from `iac/`, and always pass `--profile personal` to `cdk synth`/`deploy` so the CLI uses the right AWS account):
+1. Deploy the OIDC stack locally (`cd iac && npx cdk deploy PortfolioOidcStack --profile personal`). From this point until step 5, the frontend pipeline on `main` cannot deploy; the live site is unaffected.
+2. Bootstrap once from `iac/` using the restricted bootstrap template:
    ```bash
-   npx cdk bootstrap aws://891377078590/ap-south-1 --qualifier portfolio --toolkit-stack-name CDKToolkitPortfolio --cloudformation-execution-policies "$CDK_EXEC_POLICY_ARN" --profile personal
+   npx cdk bootstrap aws://891377078590/ap-south-1 --qualifier portfolio --toolkit-stack-name CDKToolkitPortfolio --template bootstrap/portfolio-bootstrap.yaml --cloudformation-execution-policies "$CDK_EXEC_POLICY_ARN" --profile personal
    ```
    (`CDK_EXEC_POLICY_ARN` comes from the `CdkExecPolicyArn` stack output.)
 3. One-time: attach `CdkResourceBoundaryArn` to the existing `BucketDeployment` role. Use `aws cloudformation describe-stack-resources --stack-name PortfolioStack` to find the `AWS::IAM::Role` physical ID, then run `aws iam put-role-permissions-boundary --role-name "$ROLE_NAME" --permissions-boundary "$CDK_RESOURCE_BOUNDARY_ARN" --profile personal`.
-4. Merge. The frontend pipeline now deploys through `cdk-portfolio-*` roles.
-5. Verify:
+4. **Test the restricted path locally:** `cd iac && npx cdk deploy PortfolioStack --profile personal`. The CLI assumes `cdk-portfolio-deploy-role`, so CloudFormation runs with `PortfolioCdkExecPolicy` exactly as CI will. If it fails with `AccessDenied`, the stack rolls back on its own. Add the missing action to `PortfolioCdkExecPolicy`, redeploy `PortfolioOidcStack`, and retry. Merge only after this succeeds.
+5. Merge. The frontend pipeline now deploys through `cdk-portfolio-*` roles.
+6. Verify:
    - The pipeline run is green.
    - `aws iam list-attached-role-policies --role-name cdk-portfolio-cfn-exec-role-891377078590-ap-south-1` shows only `PortfolioCdkExecPolicy`.
    - The site still loads.

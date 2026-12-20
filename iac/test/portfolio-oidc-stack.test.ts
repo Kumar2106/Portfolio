@@ -29,7 +29,10 @@ function resourceToString(resource: unknown): string {
 
 describe('PortfolioOidcStack', () => {
   const app = new cdk.App();
-  const stack = new PortfolioOidcStack(app, 'PortfolioOidcStack');
+  const stack = new PortfolioOidcStack(app, 'PortfolioOidcStack', {
+    siteBucketName: 'kumar-aditya-portfolio',
+    distributionId: 'E2GV3YO0H8G1TK',
+  });
   const template = Template.fromStack(stack);
   const templateJson = template.toJSON();
 
@@ -226,6 +229,8 @@ describe('PortfolioOidcStack', () => {
       const allowedUnboundedIam = new Set([
         'iam:GetRole',
         'iam:GetRolePolicy',
+        'iam:ListRolePolicies',
+        'iam:ListAttachedRolePolicies',
         'iam:TagRole',
         'iam:UntagRole',
         'iam:PassRole',
@@ -323,6 +328,13 @@ describe('PortfolioOidcStack', () => {
           resourceStrings.some((res) => res.endsWith(':policy/PortfolioCdkExecPolicy'))
         ).toBe(true);
       }
+    });
+
+    it('throws if neither props nor context provide siteBucketName and distributionId', () => {
+      const emptyApp = new cdk.App();
+      expect(() => new PortfolioOidcStack(emptyApp, 'MissingContextStack')).toThrow(
+        /siteBucketName.*distributionId/
+      );
     });
   });
 });
