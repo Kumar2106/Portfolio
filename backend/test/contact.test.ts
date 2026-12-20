@@ -97,7 +97,7 @@ describe('Contact Form Lambda Handler', () => {
 
   it('should return 400 when name is missing or empty', async () => {
     const event = createMockEvent({
-      body: JSON.stringify({ name: '', email: 'alex@example.com', message: 'Hello!' }),
+      body: JSON.stringify({ name: '', email: 'alex@example.com', message: 'Hello!', elapsedMs: 5000 }),
     });
     const response = await handler(event);
 
@@ -107,7 +107,7 @@ describe('Contact Form Lambda Handler', () => {
 
   it('should return 400 when name is whitespace only', async () => {
     const event = createMockEvent({
-      body: JSON.stringify({ name: '   ', email: 'alex@example.com', message: 'Hello!' }),
+      body: JSON.stringify({ name: '   ', email: 'alex@example.com', message: 'Hello!', elapsedMs: 5000 }),
     });
     const response = await handler(event);
 
@@ -117,7 +117,7 @@ describe('Contact Form Lambda Handler', () => {
 
   it('should return 400 when email is invalid', async () => {
     const event = createMockEvent({
-      body: JSON.stringify({ name: 'Alex', email: 'not-an-email', message: 'Hello!' }),
+      body: JSON.stringify({ name: 'Alex', email: 'not-an-email', message: 'Hello!', elapsedMs: 5000 }),
     });
     const response = await handler(event);
 
@@ -127,7 +127,7 @@ describe('Contact Form Lambda Handler', () => {
 
   it('should return 400 when message is missing or empty', async () => {
     const event = createMockEvent({
-      body: JSON.stringify({ name: 'Alex', email: 'alex@example.com', message: '   ' }),
+      body: JSON.stringify({ name: 'Alex', email: 'alex@example.com', message: '   ', elapsedMs: 5000 }),
     });
     const response = await handler(event);
 
@@ -137,7 +137,7 @@ describe('Contact Form Lambda Handler', () => {
 
   it('should return 400 when message exceeds the length limit', async () => {
     const event = createMockEvent({
-      body: JSON.stringify({ name: 'Alex', email: 'alex@example.com', message: 'a'.repeat(5001) }),
+      body: JSON.stringify({ name: 'Alex', email: 'alex@example.com', message: 'a'.repeat(5001), elapsedMs: 5000 }),
     });
     const response = await handler(event);
 
@@ -148,7 +148,7 @@ describe('Contact Form Lambda Handler', () => {
 
   it('should return 400 when name exceeds the length limit', async () => {
     const event = createMockEvent({
-      body: JSON.stringify({ name: 'a'.repeat(101), email: 'alex@example.com', message: 'Hello!' }),
+      body: JSON.stringify({ name: 'a'.repeat(101), email: 'alex@example.com', message: 'Hello!', elapsedMs: 5000 }),
     });
     const response = await handler(event);
 
@@ -160,7 +160,7 @@ describe('Contact Form Lambda Handler', () => {
     // Shape reported by CodeQL js/polynomial-redos: '!@!.' followed by many '!.' repetitions
     const crafted = '!@!.' + '!.'.repeat(50_000) + ' ';
     const event = createMockEvent({
-      body: JSON.stringify({ name: 'Alex', email: crafted, message: 'Hello!' }),
+      body: JSON.stringify({ name: 'Alex', email: crafted, message: 'Hello!', elapsedMs: 5000 }),
     });
 
     const start = performance.now();
@@ -175,7 +175,7 @@ describe('Contact Form Lambda Handler', () => {
   it('should reject emails with empty domain labels', async () => {
     for (const email of ['alex@example..com', 'alex@.example.com', 'alex@example.com.', 'alex@example']) {
       const event = createMockEvent({
-        body: JSON.stringify({ name: 'Alex', email, message: 'Hello!' }),
+        body: JSON.stringify({ name: 'Alex', email, message: 'Hello!', elapsedMs: 5000 }),
       });
       const response = await handler(event);
 
@@ -187,7 +187,7 @@ describe('Contact Form Lambda Handler', () => {
   it('should accept common valid email formats', async () => {
     for (const email of ['alex@example.com', 'alex.morgan+portfolio@mail.example.co.in', 'a_b-c@sub-domain.example.io']) {
       const event = createMockEvent({
-        body: JSON.stringify({ name: 'Alex', email, message: 'Hello!' }),
+        body: JSON.stringify({ name: 'Alex', email, message: 'Hello!', elapsedMs: 5000 }),
       });
       const response = await handler(event);
 
@@ -201,6 +201,7 @@ describe('Contact Form Lambda Handler', () => {
         name: 'Alex Morgan',
         email: 'alex@example.com',
         message: 'Excited to discuss your portfolio projects!',
+        elapsedMs: 5000,
       }),
     });
 
@@ -222,6 +223,7 @@ describe('Contact Form Lambda Handler', () => {
         name: 'Alex',
         email: 'alex@example.com',
         message: 'Hello!',
+        elapsedMs: 5000,
       }),
     });
 
@@ -243,6 +245,7 @@ describe('Contact Form Lambda Handler', () => {
           name: 'Visitor',
           email: 'visitor@example.com',
           message: 'Hello!',
+          elapsedMs: 5000,
         }),
       });
 
@@ -254,5 +257,117 @@ describe('Contact Form Lambda Handler', () => {
       process.env.RECIPIENT_EMAIL = previous;
       vi.resetModules();
     }
+  });
+
+  it('should silently drop submission with 200 when honeypot website is filled', async () => {
+    const event = createMockEvent({
+      body: JSON.stringify({
+        name: 'Bot',
+        email: 'bot@example.com',
+        message: 'Buy now!',
+        website: 'http://spam.example',
+        elapsedMs: 5000,
+      }),
+    });
+
+    const response = await handler(event);
+    expect(response.statusCode).toBe(200);
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(JSON.parse(response.body)).toEqual({
+      success: true,
+      message: 'Thank you! Your message has been sent successfully.',
+    });
+  });
+
+  it('should silently drop submission with 200 when elapsedMs is below 3000', async () => {
+    const event = createMockEvent({
+      body: JSON.stringify({
+        name: 'Fast Bot',
+        email: 'fast@example.com',
+        message: 'Hello!',
+        elapsedMs: 500,
+      }),
+    });
+
+    const response = await handler(event);
+    expect(response.statusCode).toBe(200);
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(JSON.parse(response.body)).toEqual({
+      success: true,
+      message: 'Thank you! Your message has been sent successfully.',
+    });
+  });
+
+  it('should silently drop submission with 200 when elapsedMs is missing', async () => {
+    const event = createMockEvent({
+      body: JSON.stringify({
+        name: 'No Timing Bot',
+        email: 'notime@example.com',
+        message: 'Hello!',
+      }),
+    });
+
+    const response = await handler(event);
+    expect(response.statusCode).toBe(200);
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(JSON.parse(response.body)).toEqual({
+      success: true,
+      message: 'Thank you! Your message has been sent successfully.',
+    });
+  });
+
+  it('should silently drop submission with 200 when elapsedMs is not a number', async () => {
+    const event = createMockEvent({
+      body: JSON.stringify({
+        name: 'String Timing Bot',
+        email: 'badtime@example.com',
+        message: 'Hello!',
+        elapsedMs: 'fast',
+      }),
+    });
+
+    const response = await handler(event);
+    expect(response.statusCode).toBe(200);
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(JSON.parse(response.body)).toEqual({
+      success: true,
+      message: 'Thank you! Your message has been sent successfully.',
+    });
+  });
+
+  it('should drop honeypot submission with 200 before field validation even if email is invalid', async () => {
+    const event = createMockEvent({
+      body: JSON.stringify({
+        name: 'Bot',
+        email: 'not-an-email',
+        message: 'Spam',
+        website: 'http://spam.example',
+        elapsedMs: 5000,
+      }),
+    });
+
+    const response = await handler(event);
+    expect(response.statusCode).toBe(200);
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(JSON.parse(response.body)).toEqual({
+      success: true,
+      message: 'Thank you! Your message has been sent successfully.',
+    });
+  });
+
+  it('should send email when website is whitespace-only and elapsedMs is valid', async () => {
+    const event = createMockEvent({
+      body: JSON.stringify({
+        name: 'Real Visitor',
+        email: 'visitor@example.com',
+        message: 'Hello!',
+        website: '   ',
+        elapsedMs: 5000,
+      }),
+    });
+
+    const response = await handler(event);
+    expect(response.statusCode).toBe(200);
+    expect(mockSend).toHaveBeenCalledTimes(1);
   });
 });

@@ -12,6 +12,7 @@ const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '*';
 const MAX_NAME_LENGTH = 100;
 const MAX_EMAIL_LENGTH = 254;
 const MAX_MESSAGE_LENGTH = 5000;
+const MIN_SUBMIT_MS = 3000;
 
 // Domain labels exclude '.', so every '.' has exactly one place to match and the regex can't backtrack
 // polynomially on crafted input (CodeQL js/polynomial-redos). Length is still checked first.
@@ -28,6 +29,19 @@ interface ContactPayload {
   name?: string;
   email?: string;
   message?: string;
+  website?: unknown;
+  elapsedMs?: unknown;
+}
+
+function successResponse(): APIGatewayProxyResult {
+  return {
+    statusCode: 200,
+    headers: CORS_HEADERS,
+    body: JSON.stringify({
+      success: true,
+      message: 'Thank you! Your message has been sent successfully.',
+    }),
+  };
 }
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
@@ -93,7 +107,18 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       };
     }
 
-    const { name, email, message } = payload;
+    const { name, email, message, website, elapsedMs } = payload;
+
+    // Silent bot checks (honeypot and minimum submit time) before field validation
+    if (website !== undefined && website !== null && String(website).trim() !== '') {
+      console.warn('contact: dropped submission', { reason: 'honeypot' });
+      return successResponse();
+    }
+
+    if (typeof elapsedMs !== 'number' || !Number.isFinite(elapsedMs) || elapsedMs < MIN_SUBMIT_MS) {
+      console.warn('contact: dropped submission', { reason: 'too_fast' });
+      return successResponse();
+    }
 
     // Validate fields
     if (!name || typeof name !== 'string' || !name.trim()) {
@@ -192,14 +217,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
 
     await sesClient.send(emailCommand);
 
-    return {
-      statusCode: 200,
-      headers: CORS_HEADERS,
-      body: JSON.stringify({
-        success: true,
-        message: 'Thank you! Your message has been sent successfully.',
-      }),
-    };
+    return successResponse();
   } catch (err: any) {
     console.error('Error sending contact email via SES:', err);
 

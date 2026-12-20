@@ -1118,6 +1118,19 @@
               }
             </div>
 
+            <!-- Honeypot field (hidden from human visitors) -->
+            <div class="hp-field" aria-hidden="true">
+              <label for="website">Leave this field empty</label>
+              <input
+                type="text"
+                id="website"
+                [ngModel]="contactForm.website()"
+                (ngModelChange)="contactForm.website.set($event)"
+                name="website"
+                tabindex="-1"
+                autocomplete="off">
+            </div>
+
             <!-- Submit Button -->
             <button type="submit" class="btn btn-primary" [disabled]="formStatus() === 'sending'">
               @if (formStatus() === 'sending') {

@@ -1648,3 +1648,12 @@ body.light-theme .hosting-card.alt.active {
   box-shadow: 0 4px 15px rgba(217, 119, 6, 0.06);
 }
 
+.hp-field {
+  position: absolute;
+  left: -10000px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
