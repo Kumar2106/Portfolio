@@ -18,7 +18,7 @@ graph LR
 
 ### Key Highlights
 - **Input Validation**: Requires name, email, and message; validates email syntax; enforces length limits (name 100, email 254, message 5000 characters); strips line breaks from header fields.
-- **Abuse Protection**: API Gateway throttling shared by all callers (`POST /contact` 1 req/s, burst 1, matching the SES sandbox send rate; other methods 2 req/s, burst 5) caps SES volume and cost, and CORS is restricted to the portfolio origin (`AllowedOrigin` parameter). Per-client limiting would require an AWS WAF rate-based rule.
+- **Abuse Protection**: API Gateway throttling shared by all callers (`POST /contact` 1 req/s, burst 1, matching the SES sandbox send rate; other methods 2 req/s, burst 5) caps SES volume and cost, and CORS is restricted to the portfolio origin (`AllowedOrigin` parameter). Per-client limiting would require an AWS WAF rate-based rule. The Lambda handler also checks an off-screen honeypot field (`website`) to catch automated form fillers and requires a minimum elapsed time (`elapsedMs >= 3000`) between form load and submission; dropped submissions receive the normal `200` success response without calling SES.
 - **Amazon SES**: Dual HTML and plain-text email delivery with `Reply-To` automatically set to the sender's email.
 - **Least-Privilege IAM**: the function may only call `ses:SendEmail` with `ses:FromAddress` pinned to the configured sender, so it cannot send as any other address.
 - **ARM64 Architecture**: Low-latency, cost-efficient execution on AWS Graviton.
@@ -70,7 +70,8 @@ curl -X POST http://localhost:3000/contact \
   -d '{
     "name": "Jane Doe",
     "email": "jane@example.com",
-    "message": "Hello from local SAM test!"
+    "message": "Hello from local SAM test!",
+    "elapsedMs": 5000
   }'
 ```
 

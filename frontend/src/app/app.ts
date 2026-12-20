@@ -71,8 +71,10 @@ export class App implements OnDestroy {
   protected readonly contactForm = {
     name: signal(''),
     email: signal(''),
-    message: signal('')
+    message: signal(''),
+    website: signal('')
   };
+  private formStartedAt = Date.now();
 
   // Form submission status
   protected readonly formStatus = signal<'idle' | 'sending' | 'success' | 'error'>('idle');
@@ -358,6 +360,8 @@ export class App implements OnDestroy {
       name: this.contactForm.name().trim(),
       email: this.contactForm.email().trim(),
       message: this.contactForm.message().trim(),
+      website: this.contactForm.website(),
+      elapsedMs: Date.now() - this.formStartedAt,
     };
 
     // If Contact API URL is configured (API Gateway), send to Lambda
@@ -376,6 +380,8 @@ export class App implements OnDestroy {
           this.contactForm.name.set('');
           this.contactForm.email.set('');
           this.contactForm.message.set('');
+          this.contactForm.website.set('');
+          this.formStartedAt = Date.now();
         } else if (response.status === 429) {
           this.formErrorMessage.set('Too many messages are being sent right now. Please wait a few seconds and try again.');
           this.formStatus.set('error');
@@ -395,6 +401,8 @@ export class App implements OnDestroy {
         this.contactForm.name.set('');
         this.contactForm.email.set('');
         this.contactForm.message.set('');
+        this.contactForm.website.set('');
+        this.formStartedAt = Date.now();
       }, 1000);
     }
   }
