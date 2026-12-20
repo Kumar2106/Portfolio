@@ -57,8 +57,11 @@ Build and start the local API Gateway emulator:
 ```bash
 npm run build
 sam build
-npm run sam:local   # sam local start-api --port 3000
+# The template has no default recipient, so pass the inbox that should receive test messages
+RECIPIENT_EMAIL=you@example.com
+npm run sam:local -- --parameter-overrides RecipientEmail="$RECIPIENT_EMAIL"   # sam local start-api --port 3000
 ```
+Without `RecipientEmail`, the local API returns 500 for every contact request (by design: the handler never falls back to a hard-coded inbox).
 
 Send a test request:
 ```bash
