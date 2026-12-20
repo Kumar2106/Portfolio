@@ -1,3 +1,11 @@
+/*
+ * Cascade order:
+ *   1. @layer base  : tokens, resets and base element styles.
+ *   2. Shared rules : unlayered, so they always win over the base layer. They used to live in
+ *      the root component's stylesheet, where Angular's scoping made them outrank these base rules.
+ *   3. Component stylesheets (src/app/**) : scoped, and more specific than the shared rules.
+ */
+@layer base {
 /* Google Fonts are loaded via index.html */
 
 :root {
@@ -276,4 +284,204 @@ body.light-theme .gradient-text-orange {
 body.modal-active {
   overflow: hidden;
 }
+} /* end @layer base */
 
+/* ---------- Shared: rules used by more than one component ---------- */
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.8rem 1.8rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: var(--transition-normal);
+  gap: 0.5rem;
+}
+
+.btn-primary {
+  background: var(--color-primary);
+  color: var(--btn-primary-text);
+  border: 1px solid var(--color-primary);
+  box-shadow: 0 4px 15px var(--btn-primary-shadow);
+}
+
+.btn-primary:hover {
+  background: var(--btn-primary-hover-bg);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px var(--btn-primary-hover-shadow);
+}
+
+/* Sections General */
+section {
+  padding: 5rem 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.section-header {
+  margin-bottom: 3.5rem;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--color-primary);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.section-title {
+  font-size: 2.25rem;
+  font-weight: 800;
+}
+
+/* Glass Cards */
+.glass-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 2.5rem;
+  transition: var(--transition-normal);
+}
+
+.glass-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-color-hover);
+  box-shadow: 0 10px 30px rgba(0, 229, 255, 0.04);
+}
+
+/* Tech Stack Tabs */
+.tech-tabs {
+  display: flex;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 1rem;
+  margin-bottom: 2.5rem;
+  overflow-x: auto;
+  scrollbar-width: none; /* Firefox */
+}
+
+.tech-tabs::-webkit-scrollbar {
+  display: none; /* Safari & Chrome */
+}
+
+.tab-btn {
+  background: transparent;
+  border: none;
+  padding: 0.6rem 1.2rem;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 6px;
+  white-space: nowrap;
+  transition: var(--transition-fast);
+}
+
+.tab-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.tab-btn.active {
+  color: var(--color-primary);
+  background: var(--color-primary-glow);
+  border: 1px solid rgba(0, 229, 255, 0.2);
+}
+
+@media (max-width: 640px) {
+  section {
+    padding: 3.5rem 0;
+  }
+
+  .section-title {
+    font-size: 1.8rem;
+  }
+}
+
+/* --- Playground Custom Styles --- */
+
+/* Architecture Diagram */
+.arch-diagram-wrapper {
+  background: rgba(255, 255, 255, 0.01);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 1.5rem;
+  overflow-x: auto;
+}
+
+.arch-svg {
+  width: 100%;
+  min-width: 650px;
+  height: auto;
+  display: block;
+}
+
+.arch-node {
+  cursor: help;
+  transition: transform var(--transition-fast);
+  outline: none;
+}
+
+.arch-node:hover, .arch-node:focus {
+  transform: scale(1.05);
+}
+
+.arch-node circle, .arch-node rect {
+  transition: var(--transition-fast);
+}
+
+.arch-node:hover circle, .arch-node:focus circle {
+  fill: var(--color-primary-glow);
+  stroke: #ffffff;
+}
+
+.arch-node:hover rect, .arch-node:focus rect {
+  fill: var(--color-primary-glow);
+  stroke: #ffffff;
+}
+
+.arch-node.alt:hover rect, .arch-node.alt:focus rect {
+  fill: var(--color-secondary-glow);
+}
+
+.flow-path {
+  stroke-dasharray: 8;
+  animation: march 30s linear infinite;
+}
+
+.flow-path.alt {
+  animation: march-reverse 25s linear infinite;
+}
+
+/* Path styling & animations */
+.flow-path {
+  stroke: var(--border-color);
+  stroke-width: 1.5px;
+  stroke-dasharray: 4 4;
+  animation: march 40s linear infinite;
+  transition: stroke var(--transition-normal), stroke-width var(--transition-normal), filter var(--transition-normal);
+}
+
+.flow-path.alt {
+  animation: march-reverse 45s linear infinite;
+}
+
+@keyframes march {
+  to {
+    stroke-dashoffset: -1000;
+  }
+}
+
+@keyframes march-reverse {
+  to {
+    stroke-dashoffset: 1000;
+  }
+}

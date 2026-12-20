@@ -1,0 +1,35 @@
+:host {
+  display: contents;
+}
+
+/* Footer */
+footer {
+  padding: 3rem 0;
+  text-align: center;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-color);
+}
+
+footer .footer-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+footer .tech-by {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+footer .tech-by span {
+  color: var(--color-primary);
+}
+
+@media (max-width: 640px) {
+  footer .footer-container {
+    flex-direction: column;
+    text-align: center;
+  }
+}

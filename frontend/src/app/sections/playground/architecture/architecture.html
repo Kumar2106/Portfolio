@@ -1,0 +1,79 @@
+        <!-- Widget 1: System Architecture Diagram -->
+        <div *ngIf="active()">
+          <div style="text-align: center; margin-bottom: 1.5rem;">
+            <p style="color: var(--text-secondary); font-size: 0.95rem;">Hover over nodes to inspect the cloud-native microservices flow</p>
+          </div>
+          
+          <div class="arch-diagram-wrapper">
+            <!-- Animated SVG Flow: Application Flow -->
+            <svg viewBox="0 0 800 240" fill="none" xmlns="http://www.w3.org/2000/svg" class="arch-svg">
+              <!-- Grid Connectors (Paths) -->
+              <path d="M70 120 H180" stroke="var(--color-primary)" stroke-width="2" class="flow-path" />
+              <path d="M220 120 H340" stroke="var(--color-primary)" stroke-width="2" class="flow-path" />
+              <path d="M380 120 H500" stroke="var(--color-primary)" stroke-width="2" class="flow-path" />
+              
+              <!-- Kafka splits into DB and S3 Lakehouse -->
+              <path d="M540 120 C580 120, 580 60, 630 60" stroke="var(--color-primary)" stroke-dasharray="4" stroke-width="2" class="flow-path" />
+              <path d="M540 120 C580 120, 580 180, 630 180" stroke="var(--color-secondary)" stroke-dasharray="4" stroke-width="2" class="flow-path alt" />
+
+              <!-- Nodes Graphic -->
+              <!-- DNS (Route 53) -->
+              <g class="arch-node" tabindex="0">
+                <circle cx="50" cy="120" r="24" fill="var(--bg-secondary)" stroke="var(--color-primary)" stroke-width="2"/>
+                <text x="50" y="124" fill="var(--text-header)" font-size="10" text-anchor="middle" font-family="monospace">DNS</text>
+                <title>Route 53: Routes client domains to healthy load balancer endpoints.</title>
+              </g>
+
+              <!-- ALB (Load Balancer) -->
+              <g class="arch-node" tabindex="0">
+                <circle cx="200" cy="120" r="24" fill="var(--bg-secondary)" stroke="var(--color-primary)" stroke-width="2"/>
+                <text x="200" y="124" fill="var(--text-header)" font-size="10" text-anchor="middle" font-family="monospace">ALB</text>
+                <title>AWS ALB: Distributes HTTP requests across cluster containers.</title>
+              </g>
+
+              <!-- Spring Boot Microservices -->
+              <g class="arch-node" tabindex="0">
+                <rect x="340" y="96" width="76" height="48" rx="6" fill="var(--bg-secondary)" stroke="var(--color-primary)" stroke-width="2"/>
+                <text x="378" y="120" fill="var(--text-header)" font-size="9" text-anchor="middle" font-family="monospace">Spring Boot</text>
+                <text x="378" y="132" fill="var(--text-secondary)" font-size="8" text-anchor="middle" font-family="monospace">API App</text>
+                <title>Java & Spring Boot: Main application microservices running on AWS ECS.</title>
+              </g>
+
+              <!-- Apache Kafka -->
+              <g class="arch-node" tabindex="0">
+                <rect x="500" y="96" width="76" height="48" rx="6" fill="var(--bg-secondary)" stroke="var(--color-primary)" stroke-width="2"/>
+                <text x="538" y="120" fill="var(--text-header)" font-size="9" text-anchor="middle" font-family="monospace">Kafka</text>
+                <text x="538" y="132" fill="var(--text-secondary)" font-size="8" text-anchor="middle" font-family="monospace">Stream</text>
+                <title>Apache Kafka: Event-driven broker for real-time decoupled message queues.</title>
+              </g>
+
+              <!-- Database -->
+              <g class="arch-node" tabindex="0">
+                <rect x="630" y="36" width="86" height="48" rx="6" fill="var(--bg-secondary)" stroke="var(--color-primary)" stroke-width="2"/>
+                <text x="673" y="60" fill="var(--text-header)" font-size="9" text-anchor="middle" font-family="monospace">PostgreSQL</text>
+                <text x="673" y="72" fill="var(--text-secondary)" font-size="8" text-anchor="middle" font-family="monospace">Aurora</text>
+                <title>Aurora DB: Highly available relational database clustered across regions.</title>
+              </g>
+
+              <!-- AWS S3 Lakehouse -->
+              <g class="arch-node" tabindex="0">
+                <rect x="630" y="156" width="86" height="48" rx="6" fill="var(--bg-secondary)" stroke="var(--color-secondary)" stroke-width="2"/>
+                <text x="673" y="180" fill="var(--text-header)" font-size="9" text-anchor="middle" font-family="monospace">Iceberg Lake</text>
+                <text x="673" y="192" fill="var(--text-secondary)" font-size="8" text-anchor="middle" font-family="monospace">AWS S3</text>
+                <title>AWS S3 & Iceberg: Log data lakehouse for massive query efficiency and data pipelines.</title>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Hotspot Explanations -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1.5rem;">
+            <div class="arch-card">
+              <h5>Event Streaming</h5>
+              <p>Kafka topic streams decoupled payloads to databases asynchronously to prevent transaction bottlenecks.</p>
+            </div>
+            <div class="arch-card alt">
+              <h5>Iceberg Lakehouse</h5>
+              <p>Saves logs directly to S3. Apache Iceberg table format reduces query scans, saving cloud budget.</p>
+            </div>
+          </div>
+        </div>

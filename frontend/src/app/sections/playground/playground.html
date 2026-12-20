@@ -1,0 +1,39 @@
+  <!-- Interactive DevOps & Backend Playground -->
+  <section id="playground" class="container">
+    <div class="section-header">
+      <span class="section-label">// 02a. Interactive Playground</span>
+      <h2 class="section-title">Backend &amp; DevOps Workspace</h2>
+    </div>
+
+    <!-- Playground Workspace IDE Frame -->
+    <div class="terminal-window">
+      <!-- IDE Header Bar -->
+      <div class="terminal-header">
+        <div class="terminal-dots">
+          <div class="terminal-dot red"></div>
+          <div class="terminal-dot yellow"></div>
+          <div class="terminal-dot green"></div>
+        </div>
+        <span class="terminal-title">aditya@dev-server:~/workspace/playground.sh</span>
+        <div style="width: 52px;"></div> <!-- Spacer to center title -->
+      </div>
+
+      <!-- Playground Workspace Tabs -->
+      <div class="tech-tabs" style="margin-bottom: 0; padding: 0.75rem 1rem; background: var(--bg-secondary); border-bottom: 1px solid var(--border-color); transition: background var(--transition-normal);">
+        <button class="tab-btn" [class.active]="activePlaygroundTab() === 'architecture'" (click)="setActivePlaygroundTab('architecture')">Architecture Flow</button>
+        <button class="tab-btn" [class.active]="activePlaygroundTab() === 'calculator'" (click)="setActivePlaygroundTab('calculator')">Savings Calculator</button>
+        <button class="tab-btn" [class.active]="activePlaygroundTab() === 'api'" (click)="setActivePlaygroundTab('api')">Mock API Client</button>
+        <button class="tab-btn" [class.active]="activePlaygroundTab() === 'pipeline'" (click)="setActivePlaygroundTab('pipeline')">CI/CD Pipeline</button>
+      </div>
+
+      <!-- Workspace Body -->
+      <div class="terminal-body" style="background: var(--bg-primary); min-height: 380px; padding: 2rem; color: var(--text-primary); transition: background var(--transition-normal);">
+        
+        <app-playground-architecture [active]="activePlaygroundTab() === 'architecture'" />
+        <app-playground-calculator [active]="activePlaygroundTab() === 'calculator'" />
+        <app-playground-api-client [active]="activePlaygroundTab() === 'api'" />
+        <app-playground-pipeline [active]="activePlaygroundTab() === 'pipeline'" />
+
+      </div>
+    </div>
+  </section>

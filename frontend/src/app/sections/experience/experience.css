@@ -1,0 +1,118 @@
+:host {
+  display: contents;
+}
+
+/* Experience Timeline */
+.timeline-container {
+  position: relative;
+  padding-left: 2.5rem;
+  margin-top: 2rem;
+}
+
+/* Timeline Vertical Line */
+.timeline-container::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 7.5px;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--color-primary) 0%, rgba(255, 153, 0, 0.5) 50%, var(--border-color) 100%);
+}
+
+.timeline-item {
+  position: relative;
+  margin-bottom: 3.5rem;
+}
+
+.timeline-item:last-child {
+  margin-bottom: 0;
+}
+
+/* Timeline Indicator Dot */
+.timeline-dot {
+  position: absolute;
+  left: -2.5rem;
+  top: 6px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--bg-primary);
+  border: 3px solid var(--color-primary);
+  z-index: 10;
+  transition: var(--transition-fast);
+}
+
+.timeline-item.orange-dot .timeline-dot {
+  border-color: var(--color-secondary);
+}
+
+.timeline-item:hover .timeline-dot {
+  transform: scale(1.25);
+  box-shadow: 0 0 10px var(--color-primary-glow);
+}
+
+.timeline-item.orange-dot:hover .timeline-dot {
+  box-shadow: 0 0 10px var(--color-secondary-glow);
+}
+
+.timeline-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.timeline-role {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-header);
+}
+
+.timeline-company {
+  color: var(--color-primary);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.timeline-item.orange-dot .timeline-company {
+  color: var(--color-secondary);
+}
+
+.timeline-date {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+}
+
+.timeline-desc {
+  color: var(--text-secondary);
+}
+
+.timeline-desc ul {
+  padding-left: 1.25rem;
+  margin-top: 0.75rem;
+}
+
+.timeline-desc li {
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 640px) {
+  .timeline-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .timeline-date {
+    margin-top: 0.5rem;
+  }
+}
