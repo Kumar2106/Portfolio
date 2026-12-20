@@ -14,6 +14,7 @@ The infrastructure provisions a production-grade, highly available, and secure s
    - Strict SSL enforcement (`aws:SecureTransport: true`).
    - Clean lifecycle deletion for ephemeral environments.
    - **Reuse mode**: when `distributionId`, `bucketName` and `distributionDomainName` are supplied together (via `cdk.json` context or the `DISTRIBUTION_ID` / `BUCKET_NAME` / `DISTRIBUTION_DOMAIN_NAME` environment variables), the stack imports the existing live bucket and distribution instead of creating new ones, and deploys assets without pruning existing objects. Imported resources keep their existing configuration, so verify Block Public Access, TLS-only bucket policy, OAC, HTTPS redirect and TLS 1.2+ on them yourself.
+   - **Bucket safety**: the production bucket is imported, so deleting the stack never deletes it or its files, and the live bucket's versioning and lifecycle are set outside CDK. Stacks that create their own bucket keep it by default (`RemovalPolicy.RETAIN`), with versioning enabled and 30-day retention of noncurrent versions; pass `-c ephemeralBucket=true` (or `EPHEMERAL_BUCKET=true`) only for throwaway dev stacks.
 2. **CloudFront CDN Distribution**:
    - Origin configured with **Origin Access Control (OAC)** (zero direct public S3 access).
    - HTTPS redirect with TLSv1.2_2021 minimum protocol security.

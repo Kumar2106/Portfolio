@@ -67,6 +67,11 @@ const env = {
 };
 
 const existingOidcProviderContext = app.node.tryGetContext('existingOidcProvider');
+const ephemeralBucketContext = app.node.tryGetContext('ephemeralBucket');
+const ephemeralBucket =
+  ephemeralBucketContext === true ||
+  ephemeralBucketContext === 'true' ||
+  process.env.EPHEMERAL_BUCKET === 'true';
 
 // 1. OIDC Stack: Provisions GitHub Actions Identity Provider and Deployer Role
 new PortfolioOidcStack(app, 'PortfolioOidcStack', {
@@ -90,6 +95,7 @@ new PortfolioStack(app, 'PortfolioStack', {
   existingBucketName,
   existingDistributionId,
   existingDistributionDomainName,
+  ephemeralBucket,
   env,
   synthesizer: new cdk.DefaultStackSynthesizer({ qualifier: 'portfolio' }),
   description: 'Production AWS infrastructure for Kumar Aditya Portfolio (S3, CloudFront OAC, SPA Routing)',

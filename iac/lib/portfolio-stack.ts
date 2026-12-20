@@ -26,6 +26,11 @@ export interface PortfolioStackProps extends cdk.StackProps {
   readonly existingDistributionId?: string;
   /** Existing CloudFront distribution domain name; required with existingDistributionId (e.g. d111111abcdef8.cloudfront.net) */
   readonly existingDistributionDomainName?: string;
+  /**
+   * Only for throwaway dev stacks: delete the bucket and its objects with the stack.
+   * Default false: the bucket and its objects are retained when the stack is deleted or the bucket is replaced.
+   */
+  readonly ephemeralBucket?: boolean;
 }
 
 export class PortfolioStack extends cdk.Stack {
@@ -42,6 +47,10 @@ export class PortfolioStack extends cdk.Stack {
         'PortfolioCdkResourceBoundary'
       )
     );
+
+    if (props?.ephemeralBucket && props?.existingBucketName) {
+      throw new Error('ephemeralBucket cannot be used with an existing bucket');
+    }
 
     if (props?.existingBucketName && props?.existingDistributionId) {
       if (!props.existingDistributionDomainName) {
@@ -65,12 +74,17 @@ export class PortfolioStack extends cdk.Stack {
       );
     } else {
       // 1. Private S3 Origin Bucket (Blocked public access, SSL enforced)
+      const ephemeral = props?.ephemeralBucket === true;
       this.bucket = new s3.Bucket(this, 'PortfolioFrontendBucket', {
         blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
         encryption: s3.BucketEncryption.S3_MANAGED,
         enforceSSL: true,
-        removalPolicy: cdk.RemovalPolicy.DESTROY,
-        autoDeleteObjects: true,
+        versioned: !ephemeral,
+        lifecycleRules: ephemeral
+          ? undefined
+          : [{ noncurrentVersionExpiration: cdk.Duration.days(30) }],
+        removalPolicy: ephemeral ? cdk.RemovalPolicy.DESTROY : cdk.RemovalPolicy.RETAIN,
+        autoDeleteObjects: ephemeral,
       });
 
       // 2. Custom Domain & Certificate Setup (Optional)
@@ -158,6 +172,8 @@ export class PortfolioStack extends cdk.Stack {
         destinationBucket: this.bucket,
         distribution: this.distribution,
         distributionPaths: ['/*'],
+        // Deleting the stack must never delete the site's files
+        retainOnDelete: true,
         prune: !props?.existingBucketName,
       });
     }
