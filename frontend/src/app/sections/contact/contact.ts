@@ -1,5 +1,12 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import {
+  MAX_EMAIL_LENGTH,
+  MAX_MESSAGE_LENGTH,
+  MAX_NAME_LENGTH,
+  isBlank,
+  isValidEmail,
+} from '../../../../../backend/src/contact-rules';
 
 @Component({
   selector: 'app-contact',
@@ -11,6 +18,13 @@ import { FormsModule } from '@angular/forms';
 export class Contact {
   // Public contact email
   readonly contactEmail = 'ka09934147002@gmail.com';
+
+  /** Field length limits shared with the API, bound to the inputs' maxlength. */
+  protected readonly limits = {
+    name: MAX_NAME_LENGTH,
+    email: MAX_EMAIL_LENGTH,
+    message: MAX_MESSAGE_LENGTH,
+  };
 
   // Contact Form Model
   protected readonly contactForm = {
@@ -57,28 +71,16 @@ export class Contact {
     this.formErrors.email.set(false);
     this.formErrors.message.set(false);
 
-    let hasErrors = false;
+    // Same rules as the API (backend/src/contact-rules.ts)
+    const nameError = isBlank(this.contactForm.name());
+    const emailError = !isValidEmail(this.contactForm.email());
+    const messageError = isBlank(this.contactForm.message());
 
-    // Basic Validation
-    if (!this.contactForm.name().trim()) {
-      this.formErrors.name.set(true);
-      hasErrors = true;
-    }
+    this.formErrors.name.set(nameError);
+    this.formErrors.email.set(emailError);
+    this.formErrors.message.set(messageError);
 
-    // Same pattern as the backend: domain labels exclude '.', so it can't backtrack polynomially
-    const emailRegex = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
-    const email = this.contactForm.email().trim();
-    if (!email || !emailRegex.test(email)) {
-      this.formErrors.email.set(true);
-      hasErrors = true;
-    }
-
-    if (!this.contactForm.message().trim()) {
-      this.formErrors.message.set(true);
-      hasErrors = true;
-    }
-
-    if (hasErrors) {
+    if (nameError || emailError || messageError) {
       return;
     }
 

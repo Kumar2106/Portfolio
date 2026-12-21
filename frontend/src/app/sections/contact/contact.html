@@ -83,7 +83,7 @@
                 [ngModel]="contactForm.name()"
                 (ngModelChange)="contactForm.name.set($event)"
                 name="name"
-                maxlength="100"
+                [maxlength]="limits.name"
                 class="form-control"
                 [class.error]="formErrors.name()"
                 placeholder="Alex Morgan">
@@ -101,7 +101,7 @@
                 [ngModel]="contactForm.email()"
                 (ngModelChange)="contactForm.email.set($event)"
                 name="email"
-                maxlength="254"
+                [maxlength]="limits.email"
                 class="form-control"
                 [class.error]="formErrors.email()"
                 placeholder="alex@example.com">
@@ -118,7 +118,7 @@
                 [ngModel]="contactForm.message()"
                 (ngModelChange)="contactForm.message.set($event)"
                 name="message"
-                maxlength="5000"
+                [maxlength]="limits.message"
                 class="form-control"
                 [class.error]="formErrors.message()"
                 placeholder="Hey Kumar, let's connect..."></textarea>

@@ -65,4 +65,29 @@ describe('Contact', () => {
     expect(app['formErrors'].email()).toBe(true);
     expect(app['formStatus']()).toBe('idle');
   });
+
+  it('should render the shared length limits as maxlength attributes', async () => {
+    const fixture = TestBed.createComponent(Contact);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('#name')?.getAttribute('maxlength')).toBe('100');
+    expect(el.querySelector('#email')?.getAttribute('maxlength')).toBe('254');
+    expect(el.querySelector('#message')?.getAttribute('maxlength')).toBe('5000');
+  });
+
+  it('should flag an over-long malformed email as invalid', () => {
+    const fixture = TestBed.createComponent(Contact);
+    const app = fixture.componentInstance;
+
+    app['contactForm'].name.set('Jane Doe');
+    app['contactForm'].email.set('a'.repeat(300));
+    app['contactForm'].message.set('Excited to collaborate!');
+
+    app['onSubmit'](new Event('submit'));
+
+    expect(app['formErrors'].email()).toBe(true);
+    expect(app['formStatus']()).toBe('idle');
+  });
 });
