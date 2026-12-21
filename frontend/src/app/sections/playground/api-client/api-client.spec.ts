@@ -17,4 +17,14 @@ describe('ApiClient', () => {
 
     expect(JSON.parse(client['apiResponse']())).toEqual(API_RESPONSES['/api/v1/skills']);
   });
+
+  it('should give the endpoint select an accessible name', async () => {
+    const fixture = TestBed.createComponent(ApiClient);
+    fixture.componentRef.setInput('active', true);
+    await fixture.whenStable();
+
+    const select = (fixture.nativeElement as HTMLElement).querySelector('select');
+
+    expect(select?.getAttribute('aria-label')).toBe('API endpoint');
+  });
 });

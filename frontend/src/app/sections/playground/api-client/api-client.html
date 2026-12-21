@@ -3,7 +3,7 @@
           <!-- URL Request Bar -->
           <div class="api-request-bar">
             <span class="api-method">GET</span>
-            <select [ngModel]="apiEndpoint()" (ngModelChange)="apiEndpoint.set($event); updateApiResponse()" class="api-select">
+            <select aria-label="API endpoint" [ngModel]="apiEndpoint()" (ngModelChange)="apiEndpoint.set($event); updateApiResponse()" class="api-select">
               <option value="/api/v1/profile">/api/v1/profile</option>
               <option value="/api/v1/skills">/api/v1/skills</option>
               <option value="/api/v1/experience">/api/v1/experience</option>

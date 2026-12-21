@@ -94,4 +94,38 @@ describe('App', () => {
     await fixture.whenStable();
     expect(covered.map(el => el.hasAttribute('inert'))).toEqual([false, false]);
   });
+
+  it('should hide every decorative SVG from assistive technology and name the two diagrams', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const seen = new Set<string>();
+    const unlabelled: string[] = [];
+
+    const check = () => {
+      for (const svg of Array.from(compiled.querySelectorAll('svg'))) {
+        const hidden = svg.getAttribute('aria-hidden') === 'true';
+        const named = !!svg.getAttribute('role') && (svg.hasAttribute('aria-label') || svg.hasAttribute('aria-labelledby'));
+        if (!hidden && !named) {
+          unlabelled.push(svg.outerHTML.slice(0, 80));
+        }
+        if (named) {
+          seen.add(svg.getAttribute('role')!);
+        }
+      }
+    };
+
+    // Each tab renders its own icons, so visit them all
+    const tabs = Array.from(compiled.querySelectorAll<HTMLButtonElement>('.tab-btn'));
+    expect(tabs.length).toBe(9);
+    check();
+    for (const tab of tabs) {
+      tab.click();
+      await fixture.whenStable();
+      check();
+    }
+
+    expect(unlabelled).toEqual([]);
+    expect([...seen].sort()).toEqual(['group', 'img']);
+  });
 });
