@@ -73,4 +73,25 @@ describe('App', () => {
     await fixture.whenStable();
     expect(document.body.classList.contains('modal-active')).toBe(false);
   });
+
+  it('should make the page behind the open mobile menu inert, and only while it is open', async () => {
+    const fixture = TestBed.createComponent(App);
+    const uiState = TestBed.inject(UiStateService);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const covered = [compiled.querySelector('main')!, compiled.querySelector('app-footer')!];
+    const header = compiled.querySelector('app-header')!;
+
+    expect(covered.map(el => el.hasAttribute('inert'))).toEqual([false, false]);
+
+    uiState.toggleMobileMenu();
+    await fixture.whenStable();
+    expect(covered.map(el => el.hasAttribute('inert'))).toEqual([true, true]);
+    expect(header.hasAttribute('inert')).toBe(false);
+    expect(header.closest('[inert]')).toBeNull();
+
+    uiState.closeMobileMenu();
+    await fixture.whenStable();
+    expect(covered.map(el => el.hasAttribute('inert'))).toEqual([false, false]);
+  });
 });

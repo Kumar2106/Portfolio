@@ -101,6 +101,8 @@ header nav ul a:hover {
   .mobile-menu-toggle {
     display: flex;
     z-index: 101;
+    /* It comes before the nav in the DOM (focus order); keep it to the right of the theme button. */
+    order: 1;
   }
 
   header nav {
@@ -109,29 +111,32 @@ header nav ul a:hover {
     left: 0;
     width: 100%;
     height: calc(100vh - 68px);
-    background: rgba(7, 10, 19, 0.98);
+    height: calc(100dvh - 68px);
+    /* On a short screen (a phone in landscape) the links are taller than the menu: let it scroll. */
+    overflow-y: auto;
+    background: var(--bg-primary);
+    /* The page colour at 98%: rgba(7, 10, 19, 0.98) in dark, rgba(248, 250, 252, 0.98) in light. */
+    background: color-mix(in srgb, var(--bg-primary) 98%, transparent);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border-top: 1px solid var(--border-color);
     z-index: 99;
     display: flex;
-    align-items: center;
     justify-content: center;
     opacity: 0;
     pointer-events: none;
     transform: translateY(-10px);
-    transition: opacity var(--transition-normal), transform var(--transition-normal);
-  }
-
-  /* NOTE: never matches (Angular scopes `body` too); already inactive before the split. Kept unchanged. */
-  body.light-theme header nav {
-    background: rgba(248, 250, 252, 0.98);
+    /* Hidden, not just transparent: the closed links must leave the tab order and the accessibility
+       tree. A visibility transition stays visible for its whole duration, so the fade still shows. */
+    visibility: hidden;
+    transition: opacity var(--transition-normal), transform var(--transition-normal), visibility var(--transition-normal);
   }
 
   header nav.mobile-open {
     opacity: 1;
     pointer-events: auto;
     transform: translateY(0);
+    visibility: visible;
   }
 
   header nav ul {
@@ -140,6 +145,8 @@ header nav ul a:hover {
     gap: 2.25rem;
     width: 100%;
     padding: 2rem;
+    /* Centres the list when it fits; unlike align-items: center it never pushes the top out of reach. */
+    margin: auto 0;
   }
 
   header nav ul a {
