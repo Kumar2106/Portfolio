@@ -9,6 +9,11 @@ describe('App', () => {
     }).compileComponents();
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.classList.remove('modal-active');
+  });
+
   it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;
@@ -42,14 +47,19 @@ describe('App', () => {
       'app-hosting',
       'app-contact',
       'app-footer',
-      'app-theme-prompt',
     ]);
     expect(compiled.querySelector('main')?.children.length).toBe(8);
   });
 
+  it('should not lock page scroll on a first visit', async () => {
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    expect(document.body.classList.contains('modal-active')).toBe(false);
+  });
+
   it('should lock page scroll while the mobile menu is open', async () => {
-    // A saved theme keeps the first-visit prompt (which also locks scroll) closed
-    vi.stubGlobal('localStorage', { getItem: () => 'dark', setItem: () => undefined });
     const fixture = TestBed.createComponent(App);
     const uiState = TestBed.inject(UiStateService);
     await fixture.whenStable();
@@ -62,6 +72,5 @@ describe('App', () => {
     uiState.closeMobileMenu();
     await fixture.whenStable();
     expect(document.body.classList.contains('modal-active')).toBe(false);
-    vi.unstubAllGlobals();
   });
 });
