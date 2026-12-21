@@ -33,6 +33,8 @@ export class App {
   private readonly document = inject(DOCUMENT);
   private readonly uiState = inject(UiStateService);
 
+  protected readonly menuOpen = this.uiState.mobileMenuOpen;
+
   constructor() {
     // Lock page scroll while the mobile menu is open
     effect(() => {

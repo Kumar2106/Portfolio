@@ -1,6 +1,7 @@
 <app-header />
 
-<main>
+<!-- The open mobile menu covers the page: keep focus and screen readers out of what is behind it. -->
+<main [attr.inert]="menuOpen() ? '' : null">
   <app-hero />
   <app-about />
   <app-tech />
@@ -11,4 +12,4 @@
   <app-contact />
 </main>
 
-<app-footer />
+<app-footer [attr.inert]="menuOpen() ? '' : null" />
