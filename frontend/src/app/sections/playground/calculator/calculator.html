@@ -8,28 +8,28 @@
               <!-- EC2 Sliders -->
               <div class="range-group">
                 <div class="range-header">
-                  <span>EC2 Instances</span>
+                  <span id="calc-ec2-label">EC2 Instances</span>
                   <span class="range-val">{{ ec2Instances() }}</span>
                 </div>
-                <input type="range" min="1" max="30" [ngModel]="ec2Instances()" (ngModelChange)="ec2Instances.set($event)" class="range-slider">
+                <input type="range" aria-labelledby="calc-ec2-label" min="1" max="30" [ngModel]="ec2Instances()" (ngModelChange)="ec2Instances.set($event)" class="range-slider">
               </div>
 
               <!-- Storage Sliders -->
               <div class="range-group">
                 <div class="range-header">
-                  <span>S3 Storage (Data Lakehouse)</span>
+                  <span id="calc-s3-label">S3 Storage (Data Lakehouse)</span>
                   <span class="range-val">{{ s3Storage() }} TB</span>
                 </div>
-                <input type="range" min="1" max="100" [ngModel]="s3Storage()" (ngModelChange)="s3Storage.set($event)" class="range-slider">
+                <input type="range" aria-labelledby="calc-s3-label" [attr.aria-valuetext]="s3Storage() + ' TB'" min="1" max="100" [ngModel]="s3Storage()" (ngModelChange)="s3Storage.set($event)" class="range-slider">
               </div>
 
               <!-- DB Cluster Instances -->
               <div class="range-group">
                 <div class="range-header">
-                  <span>Aurora Database Instances</span>
+                  <span id="calc-aurora-label">Aurora Database Instances</span>
                   <span class="range-val">{{ auroraInstances() }}</span>
                 </div>
-                <input type="range" min="1" max="12" [ngModel]="auroraInstances()" (ngModelChange)="auroraInstances.set($event)" class="range-slider">
+                <input type="range" aria-labelledby="calc-aurora-label" min="1" max="12" [ngModel]="auroraInstances()" (ngModelChange)="auroraInstances.set($event)" class="range-slider">
               </div>
             </div>
 
