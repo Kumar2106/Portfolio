@@ -28,10 +28,14 @@
   
   --text-primary: #f3f4f6;       /* Gray 100 */
   --text-secondary: #9ca3af;     /* Gray 400 */
-  --text-muted: #6b7280;         /* Gray 500 */
+  --text-muted: #8b93a1;         /* between Gray 400 and 500: 5.6:1 or more on every dark surface */
   --text-header: #ffffff;
   --border-color: rgba(255, 255, 255, 0.08);
   --border-color-hover: rgba(0, 229, 255, 0.3);
+  --border-control: #6b7280;     /* form field outline: 3:1 or more against the page */
+
+  --color-success: #10b981;
+  --color-danger: #ef4444;
   
   --grid-color: rgba(255, 255, 255, 0.02);
   --radial-gradient-1: rgba(0, 229, 255, 0.05);
@@ -69,22 +73,26 @@ html.light-theme {
   --bg-card-hover: rgba(255, 255, 255, 0.95);
   --bg-header: rgba(248, 250, 252, 0.85);
   
-  --color-primary: #0284c7;      /* sky 600 */
-  --color-primary-glow: rgba(2, 132, 199, 0.1);
-  --color-secondary: #d97706;    /* amber 600 */
-  --color-secondary-glow: rgba(217, 119, 6, 0.1);
+  --color-primary: #0369a1;      /* sky 700: 4.5:1 or more as text and under white button text */
+  --color-primary-glow: rgba(3, 105, 161, 0.1);
+  --color-secondary: #b45309;    /* amber 700 */
+  --color-secondary-glow: rgba(180, 83, 9, 0.1);
   
   --btn-primary-text: #ffffff;
-  --btn-primary-hover-bg: #0369a1; /* sky 700 */
+  --btn-primary-hover-bg: #075985; /* sky 800 */
   --btn-primary-shadow: rgba(2, 132, 199, 0.20);
   --btn-primary-hover-shadow: rgba(2, 132, 199, 0.35);
   
   --text-primary: #0f172a;       /* slate 900 */
   --text-secondary: #475569;     /* slate 600 */
-  --text-muted: #94a3b8;         /* slate 400 */
+  --text-muted: #586579;         /* between slate 500 and 600: 5.2:1 or more on every light surface */
   --text-header: #0f172a;
   --border-color: rgba(0, 0, 0, 0.08);
   --border-color-hover: rgba(2, 132, 199, 0.3);
+  --border-control: #7c8ba1;
+
+  --color-success: #047857;      /* emerald 700 */
+  --color-danger: #b91c1c;       /* red 700 */
   
   --grid-color: rgba(0, 0, 0, 0.025);
   --radial-gradient-1: rgba(2, 132, 199, 0.03);
@@ -220,7 +228,7 @@ html.light-theme .gradient-text-blue {
 }
 
 html.light-theme .gradient-text-orange {
-  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  background: linear-gradient(135deg, #b45309 0%, #92400e 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -288,6 +296,12 @@ body.modal-active {
 } /* end @layer base */
 
 /* ---------- Shared: rules used by more than one component ---------- */
+/* Keyboard focus ring, one look for every control in both themes */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;
@@ -381,6 +395,11 @@ section {
   scrollbar-width: none; /* Firefox */
 }
 
+/* The strip scrolls sideways, which clips anything drawn outside it, so the ring goes inside the tab */
+.tech-tabs .tab-btn:focus-visible {
+  outline-offset: -2px;
+}
+
 .tech-tabs::-webkit-scrollbar {
   display: none; /* Safari & Chrome */
 }
@@ -400,7 +419,7 @@ section {
 }
 
 .tab-btn:hover {
-  color: #ffffff;
+  color: var(--text-header);
   background: rgba(255, 255, 255, 0.03);
 }
 
@@ -441,10 +460,15 @@ section {
 .arch-node {
   cursor: help;
   transition: transform var(--transition-fast);
-  outline: none;
   /* Scale each node about its own centre; SVG elements default to the corner of the drawing. */
   transform-box: fill-box;
   transform-origin: center;
+}
+
+/* A click or tap focuses a hosting node (it highlights the node); only keyboard focus draws a ring.
+   Without this, Chrome's own SVG :focus outline shows on every click. */
+.arch-node:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .arch-node:hover, .arch-node:focus {
