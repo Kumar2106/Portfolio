@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+
+export type HostingNode = 'client' | 'route53' | 'cloudfront' | 'acm' | 's3';
 
 @Component({
   selector: 'app-hosting',
@@ -8,6 +10,13 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Hosting {
-  /** Which node of the hosting diagram is hovered, to highlight its paths and card. */
-  protected readonly hoveredHostingNode = signal<string | null>(null);
+  /** The node or card under the mouse pointer. */
+  protected readonly hoveredHostingNode = signal<HostingNode | null>(null);
+  /**
+   * The node chosen by keyboard focus or by a tap. Kept apart from the hover state because a tap
+   * also sends mouseenter and mouseleave, and that mouseleave must not clear the choice.
+   */
+  protected readonly selectedHostingNode = signal<HostingNode | null>(null);
+  /** The node whose paths and card are highlighted: the hovered one, else the selected one. */
+  protected readonly activeHostingNode = computed(() => this.hoveredHostingNode() ?? this.selectedHostingNode());
 }

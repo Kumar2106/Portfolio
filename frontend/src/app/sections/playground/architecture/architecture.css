@@ -27,3 +27,11 @@
   font-size: 0.85rem;
   line-height: 1.4;
 }
+
+/* Node highlight. Scoped to this diagram: as a shared rule it also recoloured the badges and icons
+   inside the hosting diagram's nodes. */
+.arch-node:hover circle,
+.arch-node:hover rect {
+  fill: var(--color-primary-glow);
+  stroke: var(--text-header);
+}
