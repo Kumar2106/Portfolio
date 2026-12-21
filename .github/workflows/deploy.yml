@@ -21,6 +21,16 @@ on:
       - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
+# One run at a time per branch. Two merges close together used to start two deploys at once, and the
+# second failed because the stack was already mid-update. A run that is waiting is replaced by a newer
+# one (main always holds every earlier change, so only the newest needs deploying); a running deploy is
+# never cancelled. On pull requests a new push cancels the older run, which only tests.
+# Replaced runs show as cancelled; that is expected. To redeploy, use "Run workflow", not a re-run of an old
+# run: a re-run deploys its own, older commit and also bumps the newest waiting run out of the queue.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # Default repository permissions (read-only)
 permissions:
   contents: read
