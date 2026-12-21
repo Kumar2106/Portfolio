@@ -395,6 +395,11 @@ section {
   scrollbar-width: none; /* Firefox */
 }
 
+/* The strip scrolls sideways, which clips anything drawn outside it, so the ring goes inside the tab */
+.tech-tabs .tab-btn:focus-visible {
+  outline-offset: -2px;
+}
+
 .tech-tabs::-webkit-scrollbar {
   display: none; /* Safari & Chrome */
 }
@@ -458,6 +463,12 @@ section {
   /* Scale each node about its own centre; SVG elements default to the corner of the drawing. */
   transform-box: fill-box;
   transform-origin: center;
+}
+
+/* A click or tap focuses a hosting node (it highlights the node); only keyboard focus draws a ring.
+   Without this, Chrome's own SVG :focus outline shows on every click. */
+.arch-node:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .arch-node:hover, .arch-node:focus {

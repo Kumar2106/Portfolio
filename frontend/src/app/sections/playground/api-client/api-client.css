@@ -42,6 +42,13 @@
   color: var(--text-primary);
 }
 
+/* The bar clips anything drawn outside it, so the Send button's ring goes inside it, in the button's
+   text colour (a ring in the button's own colour would vanish against it) */
+.api-request-bar .btn:focus-visible {
+  outline-color: var(--btn-primary-text);
+  outline-offset: -4px;
+}
+
 .api-output-frame {
   border: 1px solid var(--border-color);
   border-radius: 8px;
@@ -61,6 +68,12 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
+}
+
+/* The frame clips anything drawn outside it, and the console is dark in both themes */
+.api-json-pre:focus-visible {
+  outline-color: #38bdf8;
+  outline-offset: -2px;
 }
 
 .api-json-pre code {
