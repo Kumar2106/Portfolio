@@ -315,6 +315,19 @@ body.modal-active {
   box-shadow: 0 8px 20px var(--btn-primary-hover-shadow);
 }
 
+/* For text that only screen readers need */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Sections General */
 section {
   padding: 5rem 0;
@@ -429,6 +442,9 @@ section {
   cursor: help;
   transition: transform var(--transition-fast);
   outline: none;
+  /* Scale each node about its own centre; SVG elements default to the corner of the drawing. */
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .arch-node:hover, .arch-node:focus {
@@ -437,20 +453,6 @@ section {
 
 .arch-node circle, .arch-node rect {
   transition: var(--transition-fast);
-}
-
-.arch-node:hover circle, .arch-node:focus circle {
-  fill: var(--color-primary-glow);
-  stroke: #ffffff;
-}
-
-.arch-node:hover rect, .arch-node:focus rect {
-  fill: var(--color-primary-glow);
-  stroke: #ffffff;
-}
-
-.arch-node.alt:hover rect, .arch-node.alt:focus rect {
-  fill: var(--color-secondary-glow);
 }
 
 .flow-path {

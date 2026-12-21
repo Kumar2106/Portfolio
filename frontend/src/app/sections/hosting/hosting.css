@@ -48,7 +48,7 @@
 .node-icon {
   stroke: var(--text-secondary);
   fill: none;
-  transition: stroke var(--transition-normal), transform var(--transition-normal);
+  transition: stroke var(--transition-normal), translate var(--transition-normal);
 }
 
 .node-title {
@@ -85,14 +85,15 @@
 .arch-node:focus .node-icon,
 .arch-node.active-glow .node-icon {
   stroke: var(--color-primary);
-  transform: translateY(-2px);
+  /* `translate`, not `transform`: a CSS transform would replace the icon's transform attribute and send it to the corner. */
+  translate: 0 -2px;
 }
 
 .arch-node.alt:hover .node-icon,
 .arch-node.alt:focus .node-icon,
 .arch-node.alt.active-glow .node-icon {
   stroke: var(--color-secondary);
-  transform: translateY(-2px);
+  translate: 0 -2px;
 }
 
 /* Highlighting path on active flow */
