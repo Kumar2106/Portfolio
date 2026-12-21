@@ -1,10 +1,8 @@
 import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { ThemeService } from './core/theme.service';
 import { UiStateService } from './core/ui-state.service';
 import { Header } from './layout/header/header';
 import { Footer } from './layout/footer/footer';
-import { ThemePrompt } from './layout/theme-prompt/theme-prompt';
 import { Hero } from './sections/hero/hero';
 import { About } from './sections/about/about';
 import { Tech } from './sections/tech/tech';
@@ -19,7 +17,6 @@ import { Contact } from './sections/contact/contact';
   imports: [
     Header,
     Footer,
-    ThemePrompt,
     Hero,
     About,
     Tech,
@@ -34,13 +31,12 @@ import { Contact } from './sections/contact/contact';
 })
 export class App {
   private readonly document = inject(DOCUMENT);
-  private readonly themeService = inject(ThemeService);
   private readonly uiState = inject(UiStateService);
 
   constructor() {
-    // Lock page scroll while the theme prompt or the mobile menu is open
+    // Lock page scroll while the mobile menu is open
     effect(() => {
-      const active = this.themeService.showThemePrompt() || this.uiState.mobileMenuOpen();
+      const active = this.uiState.mobileMenuOpen();
       const body = this.document.body;
       if (active) {
         body.classList.add('modal-active');

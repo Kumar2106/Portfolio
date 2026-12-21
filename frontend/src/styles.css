@@ -60,8 +60,9 @@
   --container-width: 1200px;
 }
 
-/* Light Theme Variables */
-body.light-theme {
+/* Light Theme Variables. The class sits on <html> so the inline script in index.html can set it
+   before <body> exists; ThemeService keeps it in sync after boot. */
+html.light-theme {
   --bg-primary: #f8fafc;        /* slate 50 */
   --bg-secondary: #f1f5f9;      /* slate 100 */
   --bg-card: rgba(255, 255, 255, 0.75);
@@ -206,7 +207,7 @@ code, pre, .code-font {
   -webkit-text-fill-color: transparent;
 }
 
-body.light-theme .gradient-text-blue {
+html.light-theme .gradient-text-blue {
   background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -218,7 +219,7 @@ body.light-theme .gradient-text-blue {
   -webkit-text-fill-color: transparent;
 }
 
-body.light-theme .gradient-text-orange {
+html.light-theme .gradient-text-orange {
   background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -280,7 +281,7 @@ body.light-theme .gradient-text-orange {
   line-height: 1.5;
 }
 
-/* Scroll lock when modal prompt or mobile menu is active */
+/* Scroll lock while the mobile menu is open */
 body.modal-active {
   overflow: hidden;
 }
