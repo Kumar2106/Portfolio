@@ -8,6 +8,22 @@ describe('Contact', () => {
     }).compileComponents();
   });
 
+  it('should hide every icon from assistive technology in each form state', async () => {
+    const fixture = TestBed.createComponent(Contact);
+    const el = fixture.nativeElement as HTMLElement;
+    const unhidden = () => Array.from(el.querySelectorAll('svg')).filter(svg => svg.getAttribute('aria-hidden') !== 'true');
+    const counts: number[] = [];
+
+    for (const status of ['idle', 'sending', 'error', 'success'] as const) {
+      fixture.componentInstance['formStatus'].set(status);
+      await fixture.whenStable();
+      counts.push(el.querySelectorAll('svg').length);
+      expect(unhidden(), status).toEqual([]);
+    }
+    // The success state shows its own icon, so it is really checked
+    expect(counts[3]).toBeGreaterThan(0);
+  });
+
   it('should flag errors when submitting empty contact form', () => {
     const fixture = TestBed.createComponent(Contact);
     const app = fixture.componentInstance;
