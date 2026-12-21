@@ -12,7 +12,8 @@
         </p>
       </div>
 
-      <p id="hosting-flow" class="sr-only">Request flow: the browser asks Route 53 for the address, then sends an HTTPS request to CloudFront, which serves it with the ACM certificate and reads the files from a private S3 bucket.</p>
+      <!-- aria-hidden: read once, as the diagram's description, not again as a paragraph. -->
+      <p id="hosting-flow" class="sr-only" aria-hidden="true">Request flow: the browser asks Route 53 for the address, then sends an HTTPS request to CloudFront, which serves it with the ACM certificate and reads the files from a private S3 bucket.</p>
 
       <div class="arch-diagram-wrapper" style="margin-bottom: 2rem;">
         <svg viewBox="0 0 800 300" fill="none" xmlns="http://www.w3.org/2000/svg" class="arch-svg" role="group" aria-labelledby="hosting-title" aria-describedby="hosting-flow">

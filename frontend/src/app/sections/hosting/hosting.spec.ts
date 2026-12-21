@@ -110,6 +110,8 @@ describe('Hosting', () => {
     expect(title?.textContent).toContain('Portfolio AWS Architecture');
     expect(flow?.textContent).toContain('Route 53');
     expect(flow?.classList.contains('sr-only')).toBe(true);
+    // Read once, as the description, not a second time as a paragraph before the diagram
+    expect(flow?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('should hide the drawn labels from assistive technology, since the node names repeat them', () => {
