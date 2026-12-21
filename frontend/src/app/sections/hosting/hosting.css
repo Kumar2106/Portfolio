@@ -61,7 +61,7 @@
 .node-subtitle {
   font-family: var(--font-mono);
   font-size: 7.5px;
-  fill: var(--text-muted);
+  fill: var(--text-secondary);
 }
 
 /* Active glows on SVG nodes when hovered/active */

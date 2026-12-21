@@ -32,7 +32,8 @@
   font-family: var(--font-mono);
   font-size: 0.9rem;
   padding: 0.6rem 1rem;
-  outline: none;
+  /* Inside the bar, which clips anything drawn outside it */
+  outline-offset: -2px;
   cursor: pointer;
 }
 
