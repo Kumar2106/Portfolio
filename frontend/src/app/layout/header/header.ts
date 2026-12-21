@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject } from '@angular/core';
 import { ThemeService } from '../../core/theme.service';
 import { UiStateService } from '../../core/ui-state.service';
 
@@ -16,6 +16,11 @@ export class Header {
 
   protected readonly theme = this.themeService.theme;
   protected readonly mobileMenuOpen = this.uiState.mobileMenuOpen;
+  /**
+   * The closed drawer is inert on mobile. visibility: hidden alone only applies once the fade-out ends,
+   * and until then its links could still take focus. On desktop the nav is always shown, never inert.
+   */
+  protected readonly navInert = computed(() => this.uiState.compactLayout() && !this.mobileMenuOpen());
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
   protected toggleTheme(): void {

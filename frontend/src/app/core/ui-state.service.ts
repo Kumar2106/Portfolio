@@ -7,9 +7,11 @@ const DESKTOP_QUERY = '(min-width: 769px)';
 @Injectable({ providedIn: 'root' })
 export class UiStateService {
   readonly mobileMenuOpen = signal<boolean>(false);
+  /** True while the page uses the mobile layout, where the nav is a drawer. False when unknown. */
+  readonly compactLayout = signal<boolean>(false);
 
   constructor() {
-    this.closeMenuOnDesktopWidth();
+    this.trackLayout();
   }
 
   toggleMobileMenu(): void {
@@ -21,16 +23,19 @@ export class UiStateService {
   }
 
   /**
-   * Rotating a phone or widening the window hides the menu button. Close the menu then, or the page
-   * stays scroll-locked and inert with no control left to close it.
+   * Follow the layout. Rotating a phone or widening the window hides the menu button: close the menu
+   * then, or the page stays scroll-locked and inert with no control left to close it.
    */
-  private closeMenuOnDesktopWidth(): void {
+  private trackLayout(): void {
     try {
       if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
         return;
       }
+      const query = window.matchMedia(DESKTOP_QUERY);
+      this.compactLayout.set(!query.matches);
       // Optional call: Safari before 14 has no addEventListener on MediaQueryList
-      window.matchMedia(DESKTOP_QUERY).addEventListener?.('change', event => {
+      query.addEventListener?.('change', event => {
+        this.compactLayout.set(!event.matches);
         if (event.matches) {
           this.closeMobileMenu();
         }

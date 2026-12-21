@@ -68,6 +68,7 @@ describe('Header', () => {
     }
 
     afterEach(() => {
+      vi.unstubAllGlobals();
       document.querySelectorAll('app-header, [ng-version]').forEach(node => node.remove());
     });
 
@@ -149,6 +150,28 @@ describe('Header', () => {
       await fixture.whenStable();
 
       expect(uiState.mobileMenuOpen()).toBe(false);
+    });
+
+    it('should make the closed drawer inert at once on mobile, so a link cannot take focus while it fades out', async () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined }));
+      const { fixture, toggle, nav } = await setup();
+      expect(nav.hasAttribute('inert')).toBe(true);
+
+      toggle.click();
+      await fixture.whenStable();
+      expect(nav.hasAttribute('inert')).toBe(false);
+
+      toggle.click();
+      await fixture.whenStable();
+      expect(nav.hasAttribute('inert')).toBe(true);
+      vi.unstubAllGlobals();
+    });
+
+    it('should never make the nav inert on a desktop-width window', async () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined }));
+      const { nav } = await setup();
+      expect(nav.hasAttribute('inert')).toBe(false);
+      vi.unstubAllGlobals();
     });
 
     it('should hide the button icons from assistive technology', async () => {

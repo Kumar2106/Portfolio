@@ -2,15 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import { UiStateService } from './ui-state.service';
 
 /** jsdom has no matchMedia. Installs one and returns a way to report a width change. */
-function stubMatchMedia(options: { withListener?: boolean } = {}) {
+function stubMatchMedia(options: { withListener?: boolean; desktop?: boolean } = {}) {
   const listeners: Array<(event: { matches: boolean }) => void> = [];
   const queries: string[] = [];
   vi.stubGlobal('matchMedia', (media: string) => {
     queries.push(media);
     return options.withListener === false
-      ? { matches: false, media }
+      ? { matches: options.desktop ?? false, media }
       : {
-          matches: false,
+          matches: options.desktop ?? false,
           media,
           addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => listeners.push(listener),
         };
@@ -58,9 +58,27 @@ describe('UiStateService', () => {
     expect(service.mobileMenuOpen()).toBe(true);
   });
 
+  it('should report the mobile layout, and follow width changes', () => {
+    const media = stubMatchMedia();
+    const service = TestBed.inject(UiStateService);
+    expect(service.compactLayout()).toBe(true);
+
+    media.change(true);
+    expect(service.compactLayout()).toBe(false);
+
+    media.change(false);
+    expect(service.compactLayout()).toBe(true);
+  });
+
+  it('should not report the mobile layout on a desktop-width window', () => {
+    stubMatchMedia({ desktop: true });
+    expect(TestBed.inject(UiStateService).compactLayout()).toBe(false);
+  });
+
   it('should work when matchMedia is missing', () => {
     vi.stubGlobal('matchMedia', undefined);
     const service = TestBed.inject(UiStateService);
+    expect(service.compactLayout()).toBe(false);
 
     service.toggleMobileMenu();
     expect(service.mobileMenuOpen()).toBe(true);
