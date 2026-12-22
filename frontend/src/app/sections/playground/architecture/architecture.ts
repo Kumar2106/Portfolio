@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { NgIf } from '@angular/common';
 
 @Component({
   selector: 'app-playground-architecture',
-  imports: [NgIf],
+  imports: [],
   templateUrl: './architecture.html',
   styleUrl: './architecture.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

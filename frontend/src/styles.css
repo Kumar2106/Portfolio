@@ -6,320 +6,347 @@
  *   3. Component stylesheets (src/app/**) : scoped, and more specific than the shared rules.
  */
 @layer base {
-/* Self-hosted variable fonts, Latin subset only; other characters fall back to the system font.
+  /* Self-hosted variable fonts, Latin subset only; other characters fall back to the system font.
    Licences: public/font-licences.txt */
-@font-face {
-  font-family: 'Outfit';
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
-}
+  @font-face {
+    font-family: 'Outfit';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2')
+      format('woff2');
+    unicode-range:
+      U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+      U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
 
-@font-face {
-  font-family: 'JetBrains Mono';
-  font-style: normal;
-  font-weight: 100 800;
-  font-display: swap;
-  src: url('../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
-}
+  @font-face {
+    font-family: 'JetBrains Mono';
+    font-style: normal;
+    font-weight: 100 800;
+    font-display: swap;
+    src: url('../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2')
+      format('woff2');
+    unicode-range:
+      U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+      U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
 
-@font-face {
-  font-family: 'JetBrains Mono';
-  font-style: italic;
-  font-weight: 100 800;
-  font-display: swap;
-  src: url('../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-italic.woff2') format('woff2');
-  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
-}
+  @font-face {
+    font-family: 'JetBrains Mono';
+    font-style: italic;
+    font-weight: 100 800;
+    font-display: swap;
+    src: url('../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-italic.woff2')
+      format('woff2');
+    unicode-range:
+      U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+      U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
 
-:root {
-  /* Color Palette - Dark Theme (Default) */
-  --bg-primary: #070a13;
-  --bg-secondary: #0d1222;
-  --bg-card: rgba(13, 20, 38, 0.55);
-  --bg-card-hover: rgba(20, 30, 55, 0.75);
-  --bg-header: rgba(7, 10, 19, 0.75);
-  
-  --color-primary: #00e5ff;      /* Electric Blue */
-  --color-primary-glow: rgba(0, 229, 255, 0.15);
-  --color-secondary: #ff9900;    /* AWS Orange */
-  --color-secondary-glow: rgba(255, 153, 0, 0.15);
-  
-  --btn-primary-text: #070a13;
-  --btn-primary-hover-bg: #33ebff;
-  --btn-primary-shadow: rgba(0, 229, 255, 0.25);
-  --btn-primary-hover-shadow: rgba(0, 229, 255, 0.4);
-  
-  --text-primary: #f3f4f6;       /* Gray 100 */
-  --text-secondary: #9ca3af;     /* Gray 400 */
-  --text-muted: #8b93a1;         /* between Gray 400 and 500: 5.6:1 or more on every dark surface */
-  --text-header: #ffffff;
-  --border-color: rgba(255, 255, 255, 0.08);
-  --border-color-hover: rgba(0, 229, 255, 0.3);
-  --border-control: #6b7280;     /* form field outline: 3:1 or more against the page */
+  :root {
+    /* Color Palette - Dark Theme (Default) */
+    --bg-primary: #070a13;
+    --bg-secondary: #0d1222;
+    --bg-card: rgba(13, 20, 38, 0.55);
+    --bg-card-hover: rgba(20, 30, 55, 0.75);
+    --bg-header: rgba(7, 10, 19, 0.75);
 
-  --color-success: #10b981;
-  --color-danger: #ef4444;
-  
-  --grid-color: rgba(255, 255, 255, 0.02);
-  --radial-gradient-1: rgba(0, 229, 255, 0.05);
-  --radial-gradient-2: rgba(255, 153, 0, 0.03);
-  --radial-gradient-3: rgba(0, 229, 255, 0.03);
+    --color-primary: #00e5ff; /* Electric Blue */
+    --color-primary-glow: rgba(0, 229, 255, 0.15);
+    --color-secondary: #ff9900; /* AWS Orange */
+    --color-secondary-glow: rgba(255, 153, 0, 0.15);
 
-  --slider-track-bg: rgba(255, 255, 255, 0.15);
-  --slider-thumb-shadow: 0 0 8px rgba(0, 229, 255, 0.25);
+    --btn-primary-text: #070a13;
+    --btn-primary-hover-bg: #33ebff;
+    --btn-primary-shadow: rgba(0, 229, 255, 0.25);
+    --btn-primary-hover-shadow: rgba(0, 229, 255, 0.4);
 
-  --terminal-window-bg: #090d16;
-  --terminal-header-bg: #111827;
-  --terminal-border: rgba(255, 255, 255, 0.08);
-  --terminal-title-color: #9ca3af;
-  --terminal-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    --text-primary: #f3f4f6; /* Gray 100 */
+    --text-secondary: #9ca3af; /* Gray 400 */
+    --text-muted: #8b93a1; /* between Gray 400 and 500: 5.6:1 or more on every dark surface */
+    --text-header: #ffffff;
+    --border-color: rgba(255, 255, 255, 0.08);
+    --border-color-hover: rgba(0, 229, 255, 0.3);
+    --border-control: #6b7280; /* form field outline: 3:1 or more against the page */
 
-  /* Fonts */
-  --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
-  
-  /* Transitions */
-  --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-normal: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-slow: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    --color-success: #10b981;
+    --color-danger: #ef4444;
 
-  /* Layout */
-  --container-width: 1200px;
-}
+    --grid-color: rgba(255, 255, 255, 0.02);
+    --radial-gradient-1: rgba(0, 229, 255, 0.05);
+    --radial-gradient-2: rgba(255, 153, 0, 0.03);
+    --radial-gradient-3: rgba(0, 229, 255, 0.03);
 
-/* Light Theme Variables. The class sits on <html> so the inline script in index.html can set it
+    --slider-track-bg: rgba(255, 255, 255, 0.15);
+    --slider-thumb-shadow: 0 0 8px rgba(0, 229, 255, 0.25);
+
+    --terminal-window-bg: #090d16;
+    --terminal-header-bg: #111827;
+    --terminal-border: rgba(255, 255, 255, 0.08);
+    --terminal-title-color: #9ca3af;
+    --terminal-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+
+    /* Fonts */
+    --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+    /* Transitions */
+    --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-normal: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-slow: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* Layout */
+    --container-width: 1200px;
+  }
+
+  /* Light Theme Variables. The class sits on <html> so the inline script in index.html can set it
    before <body> exists; ThemeService keeps it in sync after boot. */
-html.light-theme {
-  --bg-primary: #f8fafc;        /* slate 50 */
-  --bg-secondary: #f1f5f9;      /* slate 100 */
-  --bg-card: rgba(255, 255, 255, 0.75);
-  --bg-card-hover: rgba(255, 255, 255, 0.95);
-  --bg-header: rgba(248, 250, 252, 0.85);
-  
-  --color-primary: #0369a1;      /* sky 700: 4.5:1 or more as text and under white button text */
-  --color-primary-glow: rgba(3, 105, 161, 0.1);
-  --color-secondary: #b45309;    /* amber 700 */
-  --color-secondary-glow: rgba(180, 83, 9, 0.1);
-  
-  --btn-primary-text: #ffffff;
-  --btn-primary-hover-bg: #075985; /* sky 800 */
-  --btn-primary-shadow: rgba(2, 132, 199, 0.20);
-  --btn-primary-hover-shadow: rgba(2, 132, 199, 0.35);
-  
-  --text-primary: #0f172a;       /* slate 900 */
-  --text-secondary: #475569;     /* slate 600 */
-  --text-muted: #586579;         /* between slate 500 and 600: 5.2:1 or more on every light surface */
-  --text-header: #0f172a;
-  --border-color: rgba(0, 0, 0, 0.08);
-  --border-color-hover: rgba(2, 132, 199, 0.3);
-  --border-control: #7c8ba1;
+  html.light-theme {
+    --bg-primary: #f8fafc; /* slate 50 */
+    --bg-secondary: #f1f5f9; /* slate 100 */
+    --bg-card: rgba(255, 255, 255, 0.75);
+    --bg-card-hover: rgba(255, 255, 255, 0.95);
+    --bg-header: rgba(248, 250, 252, 0.85);
 
-  --color-success: #047857;      /* emerald 700 */
-  --color-danger: #b91c1c;       /* red 700 */
-  
-  --grid-color: rgba(0, 0, 0, 0.025);
-  --radial-gradient-1: rgba(2, 132, 199, 0.03);
-  --radial-gradient-2: rgba(217, 119, 6, 0.02);
-  --radial-gradient-3: rgba(2, 132, 199, 0.02);
+    --color-primary: #0369a1; /* sky 700: 4.5:1 or more as text and under white button text */
+    --color-primary-glow: rgba(3, 105, 161, 0.1);
+    --color-secondary: #b45309; /* amber 700 */
+    --color-secondary-glow: rgba(180, 83, 9, 0.1);
 
-  --slider-track-bg: #cbd5e1;
-  --slider-thumb-shadow: 0 2px 6px rgba(2, 132, 199, 0.4);
+    --btn-primary-text: #ffffff;
+    --btn-primary-hover-bg: #075985; /* sky 800 */
+    --btn-primary-shadow: rgba(2, 132, 199, 0.2);
+    --btn-primary-hover-shadow: rgba(2, 132, 199, 0.35);
 
-  --terminal-window-bg: #f8fafc;
-  --terminal-header-bg: #e2e8f0;
-  --terminal-border: rgba(0, 0, 0, 0.08);
-  --terminal-title-color: #475569;
-  --terminal-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-}
+    --text-primary: #0f172a; /* slate 900 */
+    --text-secondary: #475569; /* slate 600 */
+    --text-muted: #586579; /* between slate 500 and 600: 5.2:1 or more on every light surface */
+    --text-header: #0f172a;
+    --border-color: rgba(0, 0, 0, 0.08);
+    --border-color-hover: rgba(2, 132, 199, 0.3);
+    --border-control: #7c8ba1;
 
-/* Base Styles & Resets */
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+    --color-success: #047857; /* emerald 700 */
+    --color-danger: #b91c1c; /* red 700 */
 
-html {
-  scroll-behavior: smooth;
-  font-size: 16px;
-}
+    --grid-color: rgba(0, 0, 0, 0.025);
+    --radial-gradient-1: rgba(2, 132, 199, 0.03);
+    --radial-gradient-2: rgba(217, 119, 6, 0.02);
+    --radial-gradient-3: rgba(2, 132, 199, 0.02);
 
-body {
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
-  position: relative;
-  transition: background-color var(--transition-normal), color var(--transition-normal);
-}
+    --slider-track-bg: #cbd5e1;
+    --slider-thumb-shadow: 0 2px 6px rgba(2, 132, 199, 0.4);
 
-/* Animated Grid Background */
-body::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-image: 
-    linear-gradient(var(--grid-color) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
-  background-size: 40px 40px;
-  background-position: center center;
-  z-index: -2;
-  pointer-events: none;
-}
+    --terminal-window-bg: #f8fafc;
+    --terminal-header-bg: #e2e8f0;
+    --terminal-border: rgba(0, 0, 0, 0.08);
+    --terminal-title-color: #475569;
+    --terminal-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  }
 
-body::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: radial-gradient(circle at 30% 20%, var(--radial-gradient-1) 0%, transparent 40%),
-              radial-gradient(circle at 70% 60%, var(--radial-gradient-2) 0%, transparent 45%),
-              radial-gradient(circle at 50% 80%, var(--radial-gradient-3) 0%, transparent 50%);
-  z-index: -1;
-  pointer-events: none;
-}
+  /* Base Styles & Resets */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
 
-/* Scrollbar */
-::-webkit-scrollbar {
-  width: 10px;
-}
-::-webkit-scrollbar-track {
-  background: var(--bg-primary);
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(128, 128, 128, 0.2);
-  border-radius: 5px;
-  border: 2px solid var(--bg-primary);
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-primary);
-}
+  html {
+    scroll-behavior: smooth;
+    font-size: 16px;
+  }
 
-/* Typography Utilities */
-h1, h2, h3, h4, h5, h6 {
-  font-weight: 700;
-  line-height: 1.25;
-  color: var(--text-header);
-}
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    position: relative;
+    transition:
+      background-color var(--transition-normal),
+      color var(--transition-normal);
+  }
 
-a {
-  color: inherit;
-  text-decoration: none;
-  transition: var(--transition-fast);
-}
+  /* Animated Grid Background */
+  body::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image:
+      linear-gradient(var(--grid-color) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+    background-size: 40px 40px;
+    background-position: center center;
+    z-index: -2;
+    pointer-events: none;
+  }
 
-code, pre, .code-font {
-  font-family: var(--font-mono);
-}
+  body::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background:
+      radial-gradient(circle at 30% 20%, var(--radial-gradient-1) 0%, transparent 40%),
+      radial-gradient(circle at 70% 60%, var(--radial-gradient-2) 0%, transparent 45%),
+      radial-gradient(circle at 50% 80%, var(--radial-gradient-3) 0%, transparent 50%);
+    z-index: -1;
+    pointer-events: none;
+  }
 
-/* Utility Containers */
-.container {
-  width: 100%;
-  max-width: var(--container-width);
-  margin: 0 auto;
-  padding: 0 1.5rem;
-}
+  /* Scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--bg-primary);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(128, 128, 128, 0.2);
+    border-radius: 5px;
+    border: 2px solid var(--bg-primary);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-primary);
+  }
 
-.glow-text {
-  text-shadow: 0 0 15px var(--color-primary-glow);
-}
+  /* Typography Utilities */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--text-header);
+  }
 
-.gradient-text-blue {
-  background: linear-gradient(135deg, #00e5ff 0%, #0088ff 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
+  a {
+    color: inherit;
+    text-decoration: none;
+    transition: var(--transition-fast);
+  }
 
-html.light-theme .gradient-text-blue {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
+  code,
+  pre,
+  .code-font {
+    font-family: var(--font-mono);
+  }
 
-.gradient-text-orange {
-  background: linear-gradient(135deg, #ffaa00 0%, #ff5500 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
+  /* Utility Containers */
+  .container {
+    width: 100%;
+    max-width: var(--container-width);
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
 
-html.light-theme .gradient-text-orange {
-  background: linear-gradient(135deg, #b45309 0%, #92400e 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
+  .glow-text {
+    text-shadow: 0 0 15px var(--color-primary-glow);
+  }
 
-/* Selection */
-::selection {
-  background-color: var(--color-primary);
-  color: var(--bg-primary);
-}
+  .gradient-text-blue {
+    background: linear-gradient(135deg, #00e5ff 0%, #0088ff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
 
-/* Terminal Console UI Helpers */
-.terminal-window {
-  background: var(--terminal-window-bg);
-  border: 1px solid var(--terminal-border);
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: var(--terminal-shadow);
-  font-family: var(--font-mono);
-  display: flex;
-  flex-direction: column;
-}
+  html.light-theme .gradient-text-blue {
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
 
-.terminal-header {
-  background: var(--terminal-header-bg);
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--terminal-border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
+  .gradient-text-orange {
+    background: linear-gradient(135deg, #ffaa00 0%, #ff5500 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
 
-.terminal-dots {
-  display: flex;
-  gap: 0.5rem;
-}
+  html.light-theme .gradient-text-orange {
+    background: linear-gradient(135deg, #b45309 0%, #92400e 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
 
-.terminal-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-}
+  /* Selection */
+  ::selection {
+    background-color: var(--color-primary);
+    color: var(--bg-primary);
+  }
 
-.terminal-dot.red { background: #ef4444; }
-.terminal-dot.yellow { background: #f59e0b; }
-.terminal-dot.green { background: #10b981; }
+  /* Terminal Console UI Helpers */
+  .terminal-window {
+    background: var(--terminal-window-bg);
+    border: 1px solid var(--terminal-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--terminal-shadow);
+    font-family: var(--font-mono);
+    display: flex;
+    flex-direction: column;
+  }
 
-.terminal-title {
-  color: var(--terminal-title-color);
-  font-size: 0.8rem;
-  font-weight: 500;
-}
+  .terminal-header {
+    background: var(--terminal-header-bg);
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--terminal-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
 
-.terminal-body {
-  padding: 1.5rem;
-  color: #38bdf8;
-  font-size: 0.9rem;
-  overflow-y: auto;
-  line-height: 1.5;
-}
+  .terminal-dots {
+    display: flex;
+    gap: 0.5rem;
+  }
 
-/* Scroll lock while the mobile menu is open */
-body.modal-active {
-  overflow: hidden;
-}
+  .terminal-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+
+  .terminal-dot.red {
+    background: #ef4444;
+  }
+  .terminal-dot.yellow {
+    background: #f59e0b;
+  }
+  .terminal-dot.green {
+    background: #10b981;
+  }
+
+  .terminal-title {
+    color: var(--terminal-title-color);
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+
+  .terminal-body {
+    padding: 1.5rem;
+    color: #38bdf8;
+    font-size: 0.9rem;
+    overflow-y: auto;
+    line-height: 1.5;
+  }
+
+  /* Scroll lock while the mobile menu is open */
+  body.modal-active {
+    overflow: hidden;
+  }
 } /* end @layer base */
 
 /* ---------- Shared: rules used by more than one component ---------- */
@@ -498,11 +525,13 @@ section {
   outline: none;
 }
 
-.arch-node:hover, .arch-node:focus {
+.arch-node:hover,
+.arch-node:focus {
   transform: scale(1.05);
 }
 
-.arch-node circle, .arch-node rect {
+.arch-node circle,
+.arch-node rect {
   transition: var(--transition-fast);
 }
 
@@ -521,7 +550,10 @@ section {
   stroke-width: 1.5px;
   stroke-dasharray: 4 4;
   animation: march 40s linear infinite;
-  transition: stroke var(--transition-normal), stroke-width var(--transition-normal), filter var(--transition-normal);
+  transition:
+    stroke var(--transition-normal),
+    stroke-width var(--transition-normal),
+    filter var(--transition-normal);
 }
 
 .flow-path.alt {
@@ -549,7 +581,9 @@ section {
  * `!important`. A tiny duration, not `none`, so `forwards` end states and transitionend still happen.
  */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;

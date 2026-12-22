@@ -32,7 +32,7 @@ export class Contact {
     name: signal(''),
     email: signal(''),
     message: signal(''),
-    website: signal('')
+    website: signal(''),
   };
   private formStartedAt = Date.now();
 
@@ -43,13 +43,13 @@ export class Contact {
   protected readonly formErrors = {
     name: signal(false),
     email: signal(false),
-    message: signal(false)
+    message: signal(false),
   };
 
   // --- Contact Form Actions ---
   protected async onSubmit(event: Event): Promise<void> {
     event.preventDefault();
-    
+
     // Reset status & errors
     this.formStatus.set('idle');
     this.formErrorMessage.set('');
@@ -99,7 +99,9 @@ export class Contact {
           this.contactForm.website.set('');
           this.formStartedAt = Date.now();
         } else if (response.status === 429) {
-          this.formErrorMessage.set('Too many messages are being sent right now. Please wait a few seconds and try again.');
+          this.formErrorMessage.set(
+            'Too many messages are being sent right now. Please wait a few seconds and try again.',
+          );
           this.formStatus.set('error');
         } else {
           const data = await response.json().catch(() => ({}));
@@ -107,7 +109,9 @@ export class Contact {
           this.formStatus.set('error');
         }
       } catch {
-        this.formErrorMessage.set(`Network error. Please try again or email ${this.contactEmail} directly.`);
+        this.formErrorMessage.set(
+          `Network error. Please try again or email ${this.contactEmail} directly.`,
+        );
         this.formStatus.set('error');
       }
     } else {

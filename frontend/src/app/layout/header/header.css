@@ -129,7 +129,10 @@ header nav ul a:hover {
     /* Hidden, not just transparent: the closed links must leave the tab order and the accessibility
        tree. A visibility transition stays visible for its whole duration, so the fade still shows. */
     visibility: hidden;
-    transition: opacity var(--transition-normal), transform var(--transition-normal), visibility var(--transition-normal);
+    transition:
+      opacity var(--transition-normal),
+      transform var(--transition-normal),
+      visibility var(--transition-normal);
   }
 
   header nav.mobile-open {

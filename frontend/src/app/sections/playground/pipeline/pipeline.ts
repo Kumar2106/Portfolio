@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, input, signal } from '@angular/core';
-import { NgIf } from '@angular/common';
+
 import { PIPELINE_STEPS } from './pipeline.data';
 
 @Component({
   selector: 'app-playground-pipeline',
-  imports: [NgIf],
+  imports: [],
   templateUrl: './pipeline.html',
   styleUrl: './pipeline.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,7 +34,7 @@ export class Pipeline implements OnDestroy {
     PIPELINE_STEPS.forEach((step, idx) => {
       const timer = setTimeout(() => {
         this.pipelineProgress.set(step.progress);
-        this.pipelineLogs.update(prev => [...prev, step.log]);
+        this.pipelineLogs.update((prev) => [...prev, step.log]);
 
         // Update stage thresholds
         if (step.progress >= 90) {
@@ -60,7 +60,7 @@ export class Pipeline implements OnDestroy {
   }
 
   private clearPipelineTimers(): void {
-    this.pipelineTimerRefs.forEach(t => clearTimeout(t));
+    this.pipelineTimerRefs.forEach((t) => clearTimeout(t));
     this.pipelineTimerRefs = [];
   }
 }

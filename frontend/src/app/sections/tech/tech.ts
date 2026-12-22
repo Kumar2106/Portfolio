@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { NgSwitch, NgSwitchCase } from '@angular/common';
 
 export type TechTab = 'backend' | 'cloud' | 'databases' | 'devops' | 'integrations';
 
 @Component({
   selector: 'app-tech',
-  imports: [NgSwitch, NgSwitchCase],
+  imports: [],
   templateUrl: './tech.html',
   styleUrl: './tech.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

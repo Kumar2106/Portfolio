@@ -14,12 +14,14 @@ describe('Playground', () => {
     for (const tab of tabs) {
       tab.click();
       await fixture.whenStable();
-      expect(el.querySelector('.demo-note')?.textContent).toMatch(/Interactive demo.*simulated.*mocked/);
+      expect(el.querySelector('.demo-note')?.textContent).toMatch(
+        /Interactive demo.*simulated.*mocked/,
+      );
     }
   });
 
   it('should not show run numbers, account IDs, test counts or timings as if real', () => {
-    const logs = PIPELINE_STEPS.map(step => step.log).join('\n');
+    const logs = PIPELINE_STEPS.map((step) => step.log).join('\n');
 
     expect(logs).not.toMatch(/#\d+|\d{12}|\d+ test cases|\d+(\.\d+)?\s?m?s\b/);
   });
@@ -29,7 +31,7 @@ describe('Playground', () => {
     const el = fixture.nativeElement as HTMLElement;
     const open = async (name: string) => {
       Array.from(el.querySelectorAll<HTMLButtonElement>('.tab-btn'))
-        .find(tab => tab.textContent?.includes(name))!
+        .find((tab) => tab.textContent?.includes(name))!
         .click();
       await fixture.whenStable();
     };

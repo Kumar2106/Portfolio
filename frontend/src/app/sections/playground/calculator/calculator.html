@@ -1,58 +1,100 @@
-        <!-- Widget 2: AWS Cost Savings Calculator -->
-        <div *ngIf="active()" class="calculator-wrapper">
-          <div class="calc-grid">
-            <!-- Sliders Inputs -->
-            <div class="calc-controls">
-              <h3 style="font-size: 1.1rem; margin-bottom: 1.25rem; font-family: var(--font-mono); color: var(--text-header);">Configure Hosting Size</h3>
-              
-              <!-- EC2 Sliders -->
-              <div class="range-group">
-                <div class="range-header">
-                  <span id="calc-ec2-label">EC2 Instances</span>
-                  <span class="range-val">{{ ec2Instances() }}</span>
-                </div>
-                <input type="range" aria-labelledby="calc-ec2-label" min="1" max="30" [ngModel]="ec2Instances()" (ngModelChange)="ec2Instances.set($event)" class="range-slider">
-              </div>
-
-              <!-- Storage Sliders -->
-              <div class="range-group">
-                <div class="range-header">
-                  <span id="calc-s3-label">S3 Storage (Data Lakehouse)</span>
-                  <span class="range-val">{{ s3Storage() }} TB</span>
-                </div>
-                <input type="range" aria-labelledby="calc-s3-label" [attr.aria-valuetext]="s3Storage() + ' TB'" min="1" max="100" [ngModel]="s3Storage()" (ngModelChange)="s3Storage.set($event)" class="range-slider">
-              </div>
-
-              <!-- DB Cluster Instances -->
-              <div class="range-group">
-                <div class="range-header">
-                  <span id="calc-aurora-label">Aurora Database Instances</span>
-                  <span class="range-val">{{ auroraInstances() }}</span>
-                </div>
-                <input type="range" aria-labelledby="calc-aurora-label" min="1" max="12" [ngModel]="auroraInstances()" (ngModelChange)="auroraInstances.set($event)" class="range-slider">
-              </div>
-            </div>
-
-            <!-- Cost Metrics Display -->
-            <div class="calc-results-card">
-              <h3 style="font-size: 1.1rem; margin-bottom: 1rem; font-family: var(--font-mono); color: var(--text-header);">Infrastructure Budget</h3>
-              
-              <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
-                <span style="color: var(--text-secondary);">Unoptimized Cost:</span>
-                <span style="font-family: var(--font-mono); font-weight: 700;">${{ unoptimizedCost() }} / mo</span>
-              </div>
-              
-              <div style="display: flex; justify-content: space-between; margin-bottom: 1.25rem;">
-                <span style="color: var(--text-secondary);">Optimized Cost (assumes 28% less):</span>
-                <span style="font-family: var(--font-mono); color: var(--color-primary); font-weight: 700;">${{ optimizedCost() }} / mo</span>
-              </div>
-
-              <!-- Savings Ring / Badge -->
-              <div class="savings-total-box">
-                <span class="save-title">Annual Savings</span>
-                <span class="save-val gradient-text-orange">${{ annualSavings() | number }}</span>
-                <span class="save-desc">Illustrative estimate from sample rates, not a quote</span>
-              </div>
-            </div>
+<!-- Widget 2: AWS Cost Savings Calculator -->
+@if (active()) {
+  <div class="calculator-wrapper">
+    <div class="calc-grid">
+      <!-- Sliders Inputs -->
+      <div class="calc-controls">
+        <h3
+          style="
+            font-size: 1.1rem;
+            margin-bottom: 1.25rem;
+            font-family: var(--font-mono);
+            color: var(--text-header);
+          "
+        >
+          Configure Hosting Size
+        </h3>
+        <!-- EC2 Sliders -->
+        <div class="range-group">
+          <div class="range-header">
+            <span id="calc-ec2-label">EC2 Instances</span>
+            <span class="range-val">{{ ec2Instances() }}</span>
           </div>
+          <input
+            type="range"
+            aria-labelledby="calc-ec2-label"
+            min="1"
+            max="30"
+            [ngModel]="ec2Instances()"
+            (ngModelChange)="ec2Instances.set($event)"
+            class="range-slider"
+          />
         </div>
+        <!-- Storage Sliders -->
+        <div class="range-group">
+          <div class="range-header">
+            <span id="calc-s3-label">S3 Storage (Data Lakehouse)</span>
+            <span class="range-val">{{ s3Storage() }} TB</span>
+          </div>
+          <input
+            type="range"
+            aria-labelledby="calc-s3-label"
+            [attr.aria-valuetext]="s3Storage() + ' TB'"
+            min="1"
+            max="100"
+            [ngModel]="s3Storage()"
+            (ngModelChange)="s3Storage.set($event)"
+            class="range-slider"
+          />
+        </div>
+        <!-- DB Cluster Instances -->
+        <div class="range-group">
+          <div class="range-header">
+            <span id="calc-aurora-label">Aurora Database Instances</span>
+            <span class="range-val">{{ auroraInstances() }}</span>
+          </div>
+          <input
+            type="range"
+            aria-labelledby="calc-aurora-label"
+            min="1"
+            max="12"
+            [ngModel]="auroraInstances()"
+            (ngModelChange)="auroraInstances.set($event)"
+            class="range-slider"
+          />
+        </div>
+      </div>
+      <!-- Cost Metrics Display -->
+      <div class="calc-results-card">
+        <h3
+          style="
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            font-family: var(--font-mono);
+            color: var(--text-header);
+          "
+        >
+          Infrastructure Budget
+        </h3>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem">
+          <span style="color: var(--text-secondary)">Unoptimized Cost:</span>
+          <span style="font-family: var(--font-mono); font-weight: 700"
+            >${{ unoptimizedCost() }} / mo</span
+          >
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 1.25rem">
+          <span style="color: var(--text-secondary)">Optimized Cost (assumes 28% less):</span>
+          <span style="font-family: var(--font-mono); color: var(--color-primary); font-weight: 700"
+            >${{ optimizedCost() }} / mo</span
+          >
+        </div>
+        <!-- Savings Ring / Badge -->
+        <div class="savings-total-box">
+          <span class="save-title">Annual Savings</span>
+          <span class="save-val gradient-text-orange">${{ annualSavings() | number }}</span>
+          <span class="save-desc">Illustrative estimate from sample rates, not a quote</span>
+        </div>
+      </div>
+    </div>
+  </div>
+}

@@ -33,8 +33,8 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
 
     const hosts = Array.from(compiled.querySelectorAll('*'))
-      .map(el => el.tagName.toLowerCase())
-      .filter(tag => tag.startsWith('app-') && !tag.startsWith('app-playground-'));
+      .map((el) => el.tagName.toLowerCase())
+      .filter((tag) => tag.startsWith('app-') && !tag.startsWith('app-playground-'));
 
     expect(hosts).toEqual([
       'app-header',
@@ -82,17 +82,17 @@ describe('App', () => {
     const covered = [compiled.querySelector('main')!, compiled.querySelector('app-footer')!];
     const header = compiled.querySelector('app-header')!;
 
-    expect(covered.map(el => el.hasAttribute('inert'))).toEqual([false, false]);
+    expect(covered.map((el) => el.hasAttribute('inert'))).toEqual([false, false]);
 
     uiState.toggleMobileMenu();
     await fixture.whenStable();
-    expect(covered.map(el => el.hasAttribute('inert'))).toEqual([true, true]);
+    expect(covered.map((el) => el.hasAttribute('inert'))).toEqual([true, true]);
     expect(header.hasAttribute('inert')).toBe(false);
     expect(header.closest('[inert]')).toBeNull();
 
     uiState.closeMobileMenu();
     await fixture.whenStable();
-    expect(covered.map(el => el.hasAttribute('inert'))).toEqual([false, false]);
+    expect(covered.map((el) => el.hasAttribute('inert'))).toEqual([false, false]);
   });
 
   it('should hide every decorative SVG from assistive technology and name the two diagrams', async () => {
@@ -105,7 +105,9 @@ describe('App', () => {
     const check = () => {
       for (const svg of Array.from(compiled.querySelectorAll('svg'))) {
         const hidden = svg.getAttribute('aria-hidden') === 'true';
-        const named = !!svg.getAttribute('role') && (svg.hasAttribute('aria-label') || svg.hasAttribute('aria-labelledby'));
+        const named =
+          !!svg.getAttribute('role') &&
+          (svg.hasAttribute('aria-label') || svg.hasAttribute('aria-labelledby'));
         if (!hidden && !named) {
           unlabelled.push(svg.outerHTML.slice(0, 80));
         }

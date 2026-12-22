@@ -12,12 +12,13 @@ function stubMatchMedia(options: { withListener?: boolean; desktop?: boolean } =
       : {
           matches: options.desktop ?? false,
           media,
-          addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => listeners.push(listener),
+          addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) =>
+            listeners.push(listener),
         };
   });
   return {
     queries,
-    change: (matches: boolean) => listeners.forEach(listener => listener({ matches })),
+    change: (matches: boolean) => listeners.forEach((listener) => listener({ matches })),
   };
 }
 

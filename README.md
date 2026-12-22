@@ -88,6 +88,10 @@ npm start
 # Run unit tests
 npm test
 
+# Lint and formatting (CI runs both; `npm run format` rewrites files)
+npm run lint
+npm run format:check
+
 # Build production bundle
 npm run build
 ```
@@ -147,6 +151,10 @@ npm install
 
 # Run unit tests
 npm test
+
+# Lint and formatting (CI runs both; `npm run format` rewrites files)
+npm run lint
+npm run format:check
 
 # Build TypeScript to dist/
 npm run build

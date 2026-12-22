@@ -1,35 +1,55 @@
-        <!-- Widget 3: Mock API Client -->
-        <div *ngIf="active()" class="api-wrapper">
-          <!-- URL Request Bar -->
-          <div class="api-request-bar">
-            <span class="api-method">GET</span>
-            <select aria-label="API endpoint" [ngModel]="apiEndpoint()" (ngModelChange)="apiEndpoint.set($event); updateApiResponse()" class="api-select">
-              <option value="/api/v1/profile">/api/v1/profile</option>
-              <option value="/api/v1/skills">/api/v1/skills</option>
-              <option value="/api/v1/experience">/api/v1/experience</option>
-            </select>
-            <button class="btn btn-primary" style="padding: 0.6rem 1.2rem; font-size: 0.9rem;" [disabled]="apiLoading()" (click)="triggerApiRequest()">
-              @if (apiLoading()) {
-                Sending...
-              } @else {
-                Send
-              }
-            </button>
-          </div>
-
-          <!-- Codeblock Output Window -->
-          <div class="api-output-frame">
-            <div style="display: flex; justify-content: space-between; padding: 0.5rem 1rem; background: var(--bg-secondary); border-bottom: 1px solid var(--border-color); font-size: 0.8rem; color: var(--text-muted);">
-              <span>Mock response: HTTP/1.1 200 OK</span>
-              <span>Content-Type: application/json</span>
-            </div>
-            
-            <pre class="api-json-pre">
-              @if (apiLoading()) {
-<div class="api-spinner"></div>
-              } @else {
-<code>{{ apiResponse() }}</code>
-              }
-            </pre>
-          </div>
-        </div>
+<!-- Widget 3: Mock API Client -->
+@if (active()) {
+  <div class="api-wrapper">
+    <!-- URL Request Bar -->
+    <div class="api-request-bar">
+      <span class="api-method">GET</span>
+      <select
+        aria-label="API endpoint"
+        [ngModel]="apiEndpoint()"
+        (ngModelChange)="apiEndpoint.set($event); updateApiResponse()"
+        class="api-select"
+      >
+        <option value="/api/v1/profile">/api/v1/profile</option>
+        <option value="/api/v1/skills">/api/v1/skills</option>
+        <option value="/api/v1/experience">/api/v1/experience</option>
+      </select>
+      <button
+        class="btn btn-primary"
+        style="padding: 0.6rem 1.2rem; font-size: 0.9rem"
+        [disabled]="apiLoading()"
+        (click)="triggerApiRequest()"
+      >
+        @if (apiLoading()) {
+          Sending...
+        } @else {
+          Send
+        }
+      </button>
+    </div>
+    <!-- Codeblock Output Window -->
+    <div class="api-output-frame">
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          padding: 0.5rem 1rem;
+          background: var(--bg-secondary);
+          border-bottom: 1px solid var(--border-color);
+          font-size: 0.8rem;
+          color: var(--text-muted);
+        "
+      >
+        <span>Mock response: HTTP/1.1 200 OK</span>
+        <span>Content-Type: application/json</span>
+      </div>
+      <pre class="api-json-pre">
+        @if (apiLoading()) {
+          <div class="api-spinner"></div>
+        } @else {
+          <code>{{ apiResponse() }}</code>
+        }
+      </pre>
+    </div>
+  </div>
+}

@@ -11,13 +11,18 @@
 
 /* Timeline Vertical Line */
 .timeline-container::before {
-  content: "";
+  content: '';
   position: absolute;
   top: 0;
   bottom: 0;
   left: 7.5px;
   width: 2px;
-  background: linear-gradient(to bottom, var(--color-primary) 0%, rgba(255, 153, 0, 0.5) 50%, var(--border-color) 100%);
+  background: linear-gradient(
+    to bottom,
+    var(--color-primary) 0%,
+    rgba(255, 153, 0, 0.5) 50%,
+    var(--border-color) 100%
+  );
 }
 
 .timeline-item {

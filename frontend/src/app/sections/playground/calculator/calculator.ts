@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { DecimalPipe, NgIf } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-playground-calculator',
-  imports: [NgIf, DecimalPipe, FormsModule],
+  imports: [DecimalPipe, FormsModule],
   templateUrl: './calculator.html',
   styleUrl: './calculator.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,7 +18,7 @@ export class Calculator {
   protected readonly auroraInstances = signal<number>(4);
 
   protected readonly unoptimizedCost = computed(() => {
-    return (this.ec2Instances() * 144) + (this.s3Storage() * 23) + (this.auroraInstances() * 260);
+    return this.ec2Instances() * 144 + this.s3Storage() * 23 + this.auroraInstances() * 260;
   });
 
   protected readonly optimizedCost = computed(() => {

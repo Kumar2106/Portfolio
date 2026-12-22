@@ -32,9 +32,15 @@ describe('Calculator', () => {
     const el = fixture.nativeElement as HTMLElement;
     const sliders = Array.from(el.querySelectorAll<HTMLInputElement>('input[type="range"]'));
 
-    const names = sliders.map(slider => el.querySelector(`#${slider.getAttribute('aria-labelledby')}`)?.textContent?.trim());
+    const names = sliders.map((slider) =>
+      el.querySelector(`#${slider.getAttribute('aria-labelledby')}`)?.textContent?.trim(),
+    );
 
-    expect(names).toEqual(['EC2 Instances', 'S3 Storage (Data Lakehouse)', 'Aurora Database Instances']);
+    expect(names).toEqual([
+      'EC2 Instances',
+      'S3 Storage (Data Lakehouse)',
+      'Aurora Database Instances',
+    ]);
     expect(sliders[1].getAttribute('aria-valuetext')).toBe('12 TB');
   });
 });
