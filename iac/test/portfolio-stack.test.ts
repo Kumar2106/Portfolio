@@ -1,5 +1,7 @@
 import * as cdk from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { PortfolioStack } from '../lib/portfolio-stack.ts';
 
@@ -122,5 +124,93 @@ describe('PortfolioStack (new bucket)', () => {
           synthesizer: new cdk.DefaultStackSynthesizer({ qualifier: 'portfolio' }),
         })
     ).toThrow(/ephemeralBucket cannot be used with an existing bucket/);
+  });
+});
+
+/** `aws s3 sync` filtering: every --exclude, then every --include, and the last match wins. */
+function isSynced(key: string, exclude: string[] = [], include: string[] = []): boolean {
+  const matches = (pattern: string) =>
+    new RegExp(
+      `^${pattern.replace(/[.+^${}()|\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`
+    ).test(key);
+  return include.some(matches) || !exclude.some(matches);
+}
+
+describe.each([
+  [
+    'reused bucket',
+    false,
+    {
+      existingBucketName: 'kumar-aditya-portfolio',
+      existingDistributionId: 'E2GV3YO0H8G1TK',
+      existingDistributionDomainName: 'd1up7aq7s8u9o9.cloudfront.net',
+    },
+  ],
+  ['new bucket', true, {}],
+])('Cache-Control of deployed files (%s)', (_name, prune, stackProps) => {
+  const stack = new PortfolioStack(new cdk.App(), 'PortfolioCacheStack', {
+    ...stackProps,
+    synthesizer: new cdk.DefaultStackSynthesizer({ qualifier: 'portfolio' }),
+  });
+  const deployments = Object.entries(
+    Template.fromStack(stack).findResources('Custom::CDKBucketDeployment')
+  );
+  const byCacheControl = (value: string) => {
+    const found = deployments.filter(
+      ([, d]) => d.Properties.SystemMetadata?.['cache-control'] === value
+    );
+    expect(found).toHaveLength(1);
+    const [logicalId, resource] = found[0];
+    return { logicalId, resource, props: resource.Properties };
+  };
+  const hashed = byCacheControl('public, max-age=31536000, immutable');
+  const pages = byCacheControl('no-cache');
+
+  const dist = path.join(__dirname, '../../frontend/dist/portfolio-app/browser');
+  const built = (fs.readdirSync(dist, { recursive: true }) as string[])
+    .filter((key) => fs.statSync(path.join(dist, key)).isFile())
+    .map((key) => key.split(path.sep).join('/'));
+
+  const scopeOf = (key: string) =>
+    [hashed, pages].filter((d) => isSynced(key, d.props.Exclude, d.props.Include));
+
+  it('caches content-hashed files for a year', () => {
+    const immutable = built.filter((key) => scopeOf(key).includes(hashed));
+    expect(immutable).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^main-.+\.js$/),
+        expect.stringMatching(/^styles-.+\.css$/),
+        expect.stringMatching(/^media\/.+\.woff2$/),
+      ])
+    );
+    for (const key of immutable) {
+      expect(key).toMatch(/-[A-Z0-9]{8}\.[a-z0-9]+$/);
+    }
+    // Lazy chunks and other url() assets, which this build does not have yet
+    for (const key of ['chunk-AB12CD34.js', 'media/photo-AB12CD34.png']) {
+      expect(scopeOf(key)).toEqual([hashed]);
+    }
+  });
+
+  it('never caches index.html or other unhashed files', () => {
+    for (const key of ['index.html', '404.html', '404.css', 'robots.txt', 'sitemap.xml', 'og-image.png']) {
+      expect(built).toContain(key);
+      expect(scopeOf(key)).toEqual([pages]);
+    }
+  });
+
+  it('puts every file, including stale ones, in exactly one deployment so prune is safe', () => {
+    for (const key of [...built, 'main-OLDHASH0.js', 'media/old-OLDHASH0.woff2', 'old-page.html']) {
+      expect(scopeOf(key)).toHaveLength(1);
+    }
+    for (const { props } of [hashed, pages]) {
+      expect(props.Prune).toBe(prune);
+    }
+  });
+
+  it('uploads hashed files first and invalidates only after both', () => {
+    expect(pages.resource.DependsOn).toContain(hashed.logicalId);
+    expect(hashed.props.DistributionId).toBeUndefined();
+    expect(pages.props.DistributionPaths).toEqual(['/*']);
   });
 });
