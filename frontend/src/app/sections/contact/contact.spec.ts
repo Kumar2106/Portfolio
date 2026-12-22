@@ -2,15 +2,19 @@ import { TestBed } from '@angular/core/testing';
 import { Contact } from './contact';
 
 describe('Contact', () => {
+  // No test may reach the real API, whatever configuration it runs under.
   beforeEach(async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('{}'));
     await TestBed.configureTestingModule({
       imports: [Contact],
     }).compileComponents();
   });
 
+  afterEach(() => vi.restoreAllMocks());
+
   // Tests run with the development environment, so a test can never email anyone.
   it('should simulate sending, without any request, when no API URL is configured', () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const fetchSpy = vi.mocked(globalThis.fetch);
     const app = TestBed.createComponent(Contact).componentInstance;
     expect(app['contactApiUrl']).toBe('');
 
@@ -21,11 +25,10 @@ describe('Contact', () => {
 
     expect(app['formStatus']()).toBe('sending');
     expect(fetchSpy).not.toHaveBeenCalled();
-    fetchSpy.mockRestore();
   });
 
   it('should post the message to the configured API URL', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
+    const fetchSpy = vi.mocked(globalThis.fetch);
     const app = TestBed.createComponent(Contact).componentInstance;
     app['contactApiUrl'] = 'https://api.example.test/contact';
 
@@ -39,7 +42,6 @@ describe('Contact', () => {
       expect.objectContaining({ method: 'POST' }),
     );
     expect(app['formStatus']()).toBe('success');
-    fetchSpy.mockRestore();
   });
 
   it('should hide every icon from assistive technology in each form state', async () => {

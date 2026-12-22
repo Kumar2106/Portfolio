@@ -54,6 +54,7 @@
               "outputHashing": "all"
             },
             "development": {
+              "outputPath": "dist/portfolio-app-dev",
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true,
