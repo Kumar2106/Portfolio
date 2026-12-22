@@ -113,6 +113,7 @@ The live distribution is being imported into `PortfolioStack` (see `docs/fixes/0
 - make the read-only calls the distribution's update handler lists (`GetVpcOrigin`, `GetConnectionGroup`);
 - read the exact WAF web ACL and ACM certificate on the distribution (`distributionWebAclArn`, `distributionCertificateArn` context), so resubmitting the config can't fail on a read check;
 - create and manage response headers policies, for the security headers of review item #2.
+  These can't be scoped to this site: the type can't be tagged and has no condition keys, so the grant covers every response headers policy in the account. The account has none of its own today. If you ever create one for another site here, narrow this statement to this site's policy ID first.
 
 The frontend GitHub role gets no CloudFront changes. Deploy `PortfolioOidcStack` by hand (`npx cdk deploy PortfolioOidcStack --profile personal`) **before** `cdk import` or any `PortfolioStack` change that touches the distribution; otherwise CloudFormation fails with `AccessDenied` and rolls back.
 
