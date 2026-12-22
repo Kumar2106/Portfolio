@@ -1,5 +1,5 @@
 {
-    "ETag": "E2EUQ1WTGCTBG2",
+    "ETag": "E3AEGXETSR30VB",
     "DistributionConfig": {
         "CallerReference": "104977f9-bf6b-493d-a01f-db30fd5d54b0",
         "Aliases": {
@@ -8,7 +8,7 @@
                 "aditya.weinventify.com"
             ]
         },
-        "DefaultRootObject": "",
+        "DefaultRootObject": "index.html",
         "Origins": {
             "Quantity": 1,
             "Items": [
@@ -82,9 +82,9 @@
             "Items": [
                 {
                     "ErrorCode": 403,
-                    "ResponsePagePath": "/index.html",
-                    "ResponseCode": "200",
-                    "ErrorCachingMinTTL": 10
+                    "ResponsePagePath": "/404.html",
+                    "ResponseCode": "404",
+                    "ErrorCachingMinTTL": 60
                 }
             ]
         },
