@@ -51,6 +51,11 @@ cd ../iac
 npm ci
 npx cdk diff PortfolioStack --profile personal   # check what would change
 npx cdk deploy PortfolioStack --profile personal
+
+# The check CI runs after deploying (uses your installed Chrome; no email is sent)
+cd ../e2e
+npm ci
+BASE_URL=https://aditya.weinventify.com PW_CHANNEL=chrome npm test
 ```
 
 The domain and the existing bucket and distribution come from the context in `iac/cdk.json`, so no flags are needed. Always name the stack: the app also has `PortfolioOidcStack`.
@@ -75,10 +80,10 @@ Deployments are automated through **GitHub Actions** using **AWS OpenID Connect 
 
 ```bash
 cd iac
-npx cdk deploy PortfolioOidcStack
+npx cdk deploy PortfolioOidcStack --profile personal
 
 # If the GitHub OIDC provider already exists in your account:
-npx cdk deploy PortfolioOidcStack -c existingOidcProvider=true
+npx cdk deploy PortfolioOidcStack -c existingOidcProvider=true --profile personal
 ```
 
 The exact IAM policies live in [`iac/lib/portfolio-oidc-stack.ts`](iac/lib/portfolio-oidc-stack.ts), which is the single source of truth.
@@ -141,9 +146,10 @@ Rollout order (run from `iac/`, and always pass `--profile personal` to `cdk syn
 
 ### Step 3: Automatic Deployment
 
-On pull requests to `main` that touch `frontend/**`, `iac/**` or the workflow file, `.github/workflows/deploy.yml` runs the frontend tests, builds the bundle, and synthesizes the CDK app. On push to `main` (or `workflow_dispatch`) it then:
+On pull requests to `main` that touch `frontend/**`, `iac/**`, `e2e/**`, `backend/src/contact-rules.ts` or the workflow file, `.github/workflows/deploy.yml` runs the frontend lint, format check and tests, builds the bundle, smoke tests it, and synthesizes the CDK app. On push to `main` (or `workflow_dispatch`) it then:
 1. Downloads the built frontend artifact.
 2. Authenticates to AWS with the frontend OIDC role.
 3. Runs `npx cdk deploy PortfolioStack --require-approval never`, which uploads the assets to S3 and invalidates the CloudFront cache.
+4. Smoke tests the live site.
 
 The backend follows the same pattern in `.github/workflows/deploy-backend.yml` — see the [Backend Documentation](backend/README.md).
