@@ -38,76 +38,29 @@ Portfolio/
 
 ---
 
-## Part 1: Build the Frontend Application (`frontend/`)
+## Part 1: Deploy from your machine
 
-Before deploying infrastructure or triggering CI/CD, compile the Angular application:
+Deploys normally happen in CI (Part 2). This is the one local path, for when CI can't run. Run it from an up-to-date, clean `main`: it publishes whatever you have built.
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run build
+
+cd ../iac
+npm ci
+npx cdk diff PortfolioStack --profile personal   # check what would change
+npx cdk deploy PortfolioStack --profile personal
 ```
 
-Compiled production assets will be output to:
-`frontend/dist/portfolio-app/browser/`
+The domain and the existing bucket and distribution come from the context in `iac/cdk.json`, so no flags are needed. Always name the stack: the app also has `PortfolioOidcStack`.
 
 > [!IMPORTANT]
-> The CDK stack automatically detects the `frontend/dist/portfolio-app/browser/` folder and deploys it via `BucketDeployment`. Compiling the frontend first ensures your assets are synced and your CloudFront distribution is immediately functional.
+> Build the frontend first. Without `frontend/dist/portfolio-app/browser`, the deploy leaves out the step that uploads the site.
 
 ---
 
-## Part 2: Deploy Infrastructure with AWS CDK (`iac/`)
-
-The recommended method to provision and manage AWS resources is through the AWS CDK package in `iac/`:
-
-### 1. Install CDK Dependencies
-```bash
-cd iac
-npm install
-```
-
-### 2. Synthesize CloudFormation Template
-```bash
-npm run build
-npm run synth
-```
-
-### 3. Deploy Stack to AWS
-```bash
-# Standard deployment (provisions S3 bucket + CloudFront distribution and syncs assets)
-npm run deploy
-
-# Custom domain deployment with Route 53 and ACM certificate
-npx cdk deploy -c domainName="aditya.weinventify.com" \
-               -c certificateArn="arn:aws:acm:us-east-1:123456789012:certificate/..." \
-               -c hostedZoneId="Z1234567890ABC"
-```
-
-Once deployment completes, the CDK outputs the:
-- `BucketName`: The private S3 origin bucket name.
-- `DistributionId`: The CloudFront distribution ID.
-- `DistributionDomainName`: The CloudFront distribution URL (e.g. `d123456abcdef8.cloudfront.net`).
-- `SiteUrl`: The live website URL.
-
-> [!NOTE]
-> To deploy into an already-running bucket and distribution instead of creating new ones, pass `-c distributionId=...`, `-c bucketName=...` and `-c distributionDomainName=...` together (or set `DISTRIBUTION_ID`, `BUCKET_NAME` and `DISTRIBUTION_DOMAIN_NAME`). The stack then imports those resources and uploads assets without pruning existing objects.
-
-> [!WARNING]
-> Imported resources are not reconfigured by CDK, so they do not inherit the secure defaults applied to newly created ones. Before using reuse mode, confirm the existing bucket has all four S3 Block Public Access settings enabled and a bucket policy that denies non-TLS requests (`aws:SecureTransport`), and that the existing distribution uses Origin Access Control, redirects HTTP to HTTPS, and enforces TLS 1.2 or newer (`TLSv1.2_2021`).
-
----
-
-## Part 3: Automated CLI Deployment
-
-If you have the AWS CLI configured locally (`aws configure`), you can build the frontend and deploy infrastructure in a single step using the root deployment script:
-
-```bash
-./deploy-aws.sh
-```
-
----
-
-## Part 4: Automated CI/CD Pipeline with GitHub Actions (OIDC)
+## Part 2: Automated CI/CD Pipeline with GitHub Actions (OIDC)
 
 Deployments are automated through **GitHub Actions** using **AWS OpenID Connect (OIDC)** authentication (zero long-lived credentials stored in GitHub). Frontend and backend deploy with **separate, least-privilege IAM roles**.
 

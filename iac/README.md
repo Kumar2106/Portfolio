@@ -151,32 +151,7 @@ The frontend GitHub role gets no CloudFront changes. Deploy `PortfolioOidcStack`
 
 ### 2. Deploy Portfolio Hosting Infrastructure
 
-> [!IMPORTANT]
-> The CDK stack deploys static assets via `BucketDeployment` only when `frontend/dist/portfolio-app/browser` exists. Always build the frontend application **before** deploying the stack on a clean checkout.
-
-#### Recommended: One-Command Automated Deployment
-Use the root deployment script which compiles the frontend and deploys the CDK infrastructure sequentially:
-```bash
-./deploy-aws.sh
-```
-
-#### Manual Deployment
-
-1. **Build frontend assets**:
-   ```bash
-   cd ../frontend && npm install && npm run build && cd ../iac
-   ```
-
-2. **Deploy infrastructure via CDK**:
-   ```bash
-   # Standard deployment (CloudFront generated domain)
-   npx cdk deploy PortfolioStack
-
-   # Custom domain deployment with Route 53 and ACM certificate
-   npx cdk deploy PortfolioStack -c domainName="aditya.weinventify.com" \
-                                 -c certificateArn="arn:aws:acm:us-east-1:123456789012:certificate/..." \
-                                 -c hostedZoneId="Z1234567890ABC"
-   ```
+Deploys run in CI (`.github/workflows/deploy.yml`). To deploy by hand, follow [Part 1 of the deployment guide](../deployment_guide.md#part-1-deploy-from-your-machine).
 
 ### Destroy Infrastructure
 To tear down the portfolio hosting infrastructure without removing CI/CD authentication:
