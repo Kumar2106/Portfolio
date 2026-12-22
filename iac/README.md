@@ -38,7 +38,7 @@ The infrastructure provisions a production-grade, highly available, and secure s
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js `^20.0.0` or `^22.0.0`
+- Node.js `^24.15.0`
 - AWS CLI configured with valid credentials (`aws sts get-caller-identity --profile personal`)
 - AWS CDK CLI: `npm install -g aws-cdk` (or use local `npx cdk`)
 
