@@ -28,7 +28,6 @@ const MODELLED: RegExp[] = [
   /^Origins\.Items\[0\]\.(Id|DomainName|OriginPath|OriginAccessControlId|ConnectionAttempts|ConnectionTimeout|OriginShield\.Enabled)$/,
   /^Origins\.Items\[0\]\.S3OriginConfig\.(OriginAccessIdentity|OriginReadTimeout)$/,
   /^DefaultCacheBehavior\.(TargetOriginId|ViewerProtocolPolicy|Compress|CachePolicyId|SmoothStreaming)$/,
-  // Set by the template; absent from the fixture until it is refreshed.
   /^DefaultCacheBehavior\.ResponseHeadersPolicyId$/,
   /^DefaultCacheBehavior\.AllowedMethods\.(Quantity|Items\[\d+\])$/,
   /^DefaultCacheBehavior\.AllowedMethods\.CachedMethods\.(Quantity|Items\[\d+\])$/,
@@ -119,6 +118,7 @@ function liveAsCloudFormation(): Record<string, unknown> {
       Compress: d.Compress,
       CachePolicyId: d.CachePolicyId,
       SmoothStreaming: d.SmoothStreaming,
+      ResponseHeadersPolicyId: d.ResponseHeadersPolicyId,
     },
     CustomErrorResponses: items(live.CustomErrorResponses).map((e: any) => ({
       ErrorCode: e.ErrorCode,
@@ -170,8 +170,6 @@ describe('Imported live distribution', () => {
       CachedMethods: [...config.DefaultCacheBehavior.CachedMethods].sort(),
     };
     const expected: any = liveAsCloudFormation();
-    // AWS's Managed-SecurityHeadersPolicy, the only kind the Free pricing plan accepts.
-    expected.DefaultCacheBehavior.ResponseHeadersPolicyId = '67f7725c-6f97-4210-82d7-5512b31e9d03';
     expect(config).toEqual({ ...expected, ...INTENDED_CHANGES });
   });
 
