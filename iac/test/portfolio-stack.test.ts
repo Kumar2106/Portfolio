@@ -40,6 +40,7 @@ describe('PortfolioStack', () => {
       'Custom::CDKBucketDeployment',
       'AWS::CDK::Metadata',
       'AWS::CloudFront::Distribution',
+      'AWS::CloudFront::ResponseHeadersPolicy',
     ]);
 
     const resources = templateJson.Resources ?? {};

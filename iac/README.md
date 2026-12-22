@@ -20,6 +20,7 @@ The infrastructure provisions a production-grade, highly available, and secure s
    - HTTPS redirect with TLSv1.2_2021 minimum protocol security.
    - Caching optimized with automatic Brotli and Gzip compression.
    - **Error responses (live site)**: `/` serves `index.html` as the default root object, and a missing path returns `/404.html` with status 404. S3 answers 403 for a missing key (CloudFront has no `s3:ListBucket`), so the rule maps 403. CloudFront's own 403s get the same page: a method other than GET or HEAD, or a WAF block (the WAF rule groups are currently in Count mode, so it blocks nothing). A stack that creates its own distribution still rewrites 403 and 404 to `/index.html` with HTTP 200.
+   - **Security headers** (`lib/security-headers.ts`): a response headers policy adds a Content-Security-Policy, HSTS (this host only), `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy` and `Permissions-Policy`. The CSP allows the inline theme script by hash (computed from `frontend/src/index.html` at synth), Google Fonts and the contact API origin. A new external script, font, image or API needs adding there, or the browser blocks it. Check locally before deploying.
    - **Still managed by hand**: the site bucket and its policy, the WAF web ACL, the Route 53 records and the ACM certificate.
 3. **Automated Deployment (`BucketDeployment`)**:
    - When the frontend production bundle is compiled (`frontend/dist/portfolio-app/browser`), CDK automatically synchronizes the files to S3 and triggers a CloudFront invalidation (`/*`).
