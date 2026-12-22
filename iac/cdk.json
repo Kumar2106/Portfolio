@@ -20,6 +20,8 @@
     "distributionId": "E2GV3YO0H8G1TK",
     "bucketName": "kumar-aditya-portfolio",
     "distributionDomainName": "d1up7aq7s8u9o9.cloudfront.net",
+    "distributionWebAclArn": "arn:aws:wafv2:us-east-1:891377078590:global/webacl/CreatedByCloudFront-551398eb/7115e0ac-1093-4a8b-b18f-dca2c198ebd1",
+    "distributionCertificateArn": "arn:aws:acm:us-east-1:891377078590:certificate/9255fc70-ef4f-4797-9a76-480ddfc1c4f0",
     "@aws-cdk/aws-lambda:recognizeLayerVersion": true,
     "@aws-cdk/core:checkSecretUsage": true,
     "@aws-cdk/core:target-partitions": [
