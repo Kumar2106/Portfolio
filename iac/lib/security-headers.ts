@@ -12,10 +12,11 @@ const INDEX_HTML = path.join(__dirname, '../../frontend/src/index.html');
 
 /** CSP hashes of the inline scripts in index.html, so an edit there can't leave them stale. */
 function inlineScriptHashes(): string[] {
-  const html = fs.readFileSync(INDEX_HTML, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
-  return [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(
-    ([, body]) => `'sha256-${crypto.createHash('sha256').update(body, 'utf8').digest('base64')}'`
-  );
+  const html = fs.readFileSync(INDEX_HTML, 'utf8');
+  // Comments are matched too, so that a script mentioned or commented out in one is skipped.
+  return [...html.matchAll(/<!--[\s\S]*?-->|<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+    .filter(([, body]) => body !== undefined)
+    .map(([, body]) => `'sha256-${crypto.createHash('sha256').update(body, 'utf8').digest('base64')}'`);
 }
 
 export function contentSecurityPolicy(): string {
