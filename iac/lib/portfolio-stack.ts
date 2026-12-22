@@ -13,7 +13,6 @@ import {
 } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { LIVE, LiveDistribution } from './live-distribution';
-import { securityHeadersPolicy } from './security-headers';
 
 export interface PortfolioStackProps extends cdk.StackProps {
   /** Optional custom domain name (e.g. aditya.weinventify.com) */
@@ -132,7 +131,7 @@ export class PortfolioStack extends cdk.Stack {
           allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD_OPTIONS,
           cachedMethods: cloudfront.CachedMethods.CACHE_GET_HEAD_OPTIONS,
           cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
-          responseHeadersPolicy: securityHeadersPolicy(this, 'SecurityHeaders'),
+          responseHeadersPolicy: cloudfront.ResponseHeadersPolicy.SECURITY_HEADERS,
           compress: true,
         },
         errorResponses: [

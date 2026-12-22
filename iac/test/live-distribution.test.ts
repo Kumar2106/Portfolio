@@ -28,7 +28,7 @@ const MODELLED: RegExp[] = [
   /^Origins\.Items\[0\]\.(Id|DomainName|OriginPath|OriginAccessControlId|ConnectionAttempts|ConnectionTimeout|OriginShield\.Enabled)$/,
   /^Origins\.Items\[0\]\.S3OriginConfig\.(OriginAccessIdentity|OriginReadTimeout)$/,
   /^DefaultCacheBehavior\.(TargetOriginId|ViewerProtocolPolicy|Compress|CachePolicyId|SmoothStreaming)$/,
-  // Owned by this stack: the live value is the ID of the policy the template creates.
+  // Set by the template; absent from the fixture until it is refreshed.
   /^DefaultCacheBehavior\.ResponseHeadersPolicyId$/,
   /^DefaultCacheBehavior\.AllowedMethods\.(Quantity|Items\[\d+\])$/,
   /^DefaultCacheBehavior\.AllowedMethods\.CachedMethods\.(Quantity|Items\[\d+\])$/,
@@ -170,10 +170,8 @@ describe('Imported live distribution', () => {
       CachedMethods: [...config.DefaultCacheBehavior.CachedMethods].sort(),
     };
     const expected: any = liveAsCloudFormation();
-    const [policyId] = Object.entries(template.Resources).find(
-      ([, r]: [string, any]) => r.Type === 'AWS::CloudFront::ResponseHeadersPolicy'
-    )!;
-    expected.DefaultCacheBehavior.ResponseHeadersPolicyId = { Ref: policyId };
+    // AWS's Managed-SecurityHeadersPolicy, the only kind the Free pricing plan accepts.
+    expected.DefaultCacheBehavior.ResponseHeadersPolicyId = '67f7725c-6f97-4210-82d7-5512b31e9d03';
     expect(config).toEqual({ ...expected, ...INTENDED_CHANGES });
   });
 
@@ -193,6 +191,11 @@ describe('Imported live distribution', () => {
     expect(config.ViewerCertificate.AcmCertificateArn).toBe(context.distributionCertificateArn);
     expect(config.Origins[0].OriginAccessControlId).toBe('E1J81458BA6GC3');
     expect(context.distributionId).toBe('E2GV3YO0H8G1TK');
+  });
+
+  it('creates no custom response headers policy (the Free pricing plan rejects them)', () => {
+    const types = Object.values(template.Resources).map((r: any) => r.Type);
+    expect(types).not.toContain('AWS::CloudFront::ResponseHeadersPolicy');
   });
 
   it('keeps the live Name tag', () => {

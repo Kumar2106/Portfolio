@@ -2,14 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- Content-Security-Policy. A meta tag because CloudFront's Free pricing plan rejects a custom
+       headers policy. It must stay above every script and stylesheet. A new external script, font,
+       image or API needs adding here. The sha256 is of the theme script below: a test fails if the
+       script changes without it. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'sha256-kfzSDlAFmT+TJt0+hfNdXudOo2YTqSSJdzjvD7/mdo8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://f50b2igl9b.execute-api.ap-south-1.amazonaws.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Kumar Aditya | Senior Backend & DevOps Engineer</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- Sets the theme class before first paint: saved choice, else the OS preference. Mirrors
        ThemeService (src/app/core/theme.service.ts); keep the two in step. It must stay above the
        stylesheet links so it never waits on them, and inlineCritical must stay false in
-       angular.json, or light visitors paint dark first. The CSP allows it by sha256 hash,
-       which iac/lib/security-headers.ts computes from this file at synth. -->
+       angular.json, or light visitors paint dark first. The CSP above allows it by sha256
+       hash, to be recomputed whenever a byte of it changes. -->
   <script>(function(){try{var t;try{t=localStorage.getItem('user-theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';if(t==='light')document.documentElement.classList.add('light-theme')}catch(e){}})()</script>
   <link rel="icon" type="image/png" href="favicon.png">
   <!-- Google Fonts: Outfit & JetBrains Mono -->
