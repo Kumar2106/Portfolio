@@ -28,6 +28,8 @@ const MODELLED: RegExp[] = [
   /^Origins\.Items\[0\]\.(Id|DomainName|OriginPath|OriginAccessControlId|ConnectionAttempts|ConnectionTimeout|OriginShield\.Enabled)$/,
   /^Origins\.Items\[0\]\.S3OriginConfig\.(OriginAccessIdentity|OriginReadTimeout)$/,
   /^DefaultCacheBehavior\.(TargetOriginId|ViewerProtocolPolicy|Compress|CachePolicyId|SmoothStreaming)$/,
+  // Owned by this stack: the live value is the ID of the policy the template creates.
+  /^DefaultCacheBehavior\.ResponseHeadersPolicyId$/,
   /^DefaultCacheBehavior\.AllowedMethods\.(Quantity|Items\[\d+\])$/,
   /^DefaultCacheBehavior\.AllowedMethods\.CachedMethods\.(Quantity|Items\[\d+\])$/,
   /^CustomErrorResponses\.Quantity$/,
@@ -167,7 +169,12 @@ describe('Imported live distribution', () => {
       AllowedMethods: [...config.DefaultCacheBehavior.AllowedMethods].sort(),
       CachedMethods: [...config.DefaultCacheBehavior.CachedMethods].sort(),
     };
-    expect(config).toEqual({ ...liveAsCloudFormation(), ...INTENDED_CHANGES });
+    const expected: any = liveAsCloudFormation();
+    const [policyId] = Object.entries(template.Resources).find(
+      ([, r]: [string, any]) => r.Type === 'AWS::CloudFront::ResponseHeadersPolicy'
+    )!;
+    expected.DefaultCacheBehavior.ResponseHeadersPolicyId = { Ref: policyId };
+    expect(config).toEqual({ ...expected, ...INTENDED_CHANGES });
   });
 
   it('points the root and error responses at files the frontend build ships', () => {

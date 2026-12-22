@@ -1,6 +1,7 @@
 import * as cdk from 'aws-cdk-lib';
 import { aws_cloudfront as cloudfront } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
+import { securityHeadersPolicy } from './security-headers';
 
 /**
  * The site's CloudFront distribution E2GV3YO0H8G1TK. It was made by hand in the console and
@@ -33,6 +34,8 @@ export class LiveDistribution extends Construct {
   constructor(scope: Construct, id: string) {
     super(scope, id);
 
+    const headers = securityHeadersPolicy(this, 'SecurityHeaders');
+
     this.cfn = new cloudfront.CfnDistribution(this, 'Resource', {
       distributionConfig: {
         aliases: [LIVE.alias],
@@ -64,6 +67,7 @@ export class LiveDistribution extends Construct {
           cachedMethods: ['HEAD', 'GET'],
           compress: true,
           cachePolicyId: LIVE.cachePolicyId,
+          responseHeadersPolicyId: headers.responseHeadersPolicyId,
           smoothStreaming: false,
         },
         // A missing key comes back from S3 as 403, not 404: CloudFront has no s3:ListBucket.

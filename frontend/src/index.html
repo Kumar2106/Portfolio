@@ -8,8 +8,8 @@
   <!-- Sets the theme class before first paint: saved choice, else the OS preference. Mirrors
        ThemeService (src/app/core/theme.service.ts); keep the two in step. It must stay above the
        stylesheet links so it never waits on them, and inlineCritical must stay false in
-       angular.json, or light visitors paint dark first. A future CSP needs this script's sha256
-       hash in script-src, recomputed whenever a byte of it changes. -->
+       angular.json, or light visitors paint dark first. The CSP allows it by sha256 hash,
+       which iac/lib/security-headers.ts computes from this file at synth. -->
   <script>(function(){try{var t;try{t=localStorage.getItem('user-theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';if(t==='light')document.documentElement.classList.add('light-theme')}catch(e){}})()</script>
   <link rel="icon" type="image/png" href="favicon.png">
   <!-- Google Fonts: Outfit & JetBrains Mono -->

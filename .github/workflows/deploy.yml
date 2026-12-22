@@ -79,6 +79,7 @@ jobs:
           cd iac
           npm ci
           npm run build
+          npm test
           npx cdk synth
 
   deploy:
