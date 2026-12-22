@@ -13,14 +13,9 @@ const live: any = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'fixtures/live-distribution-config.json'), 'utf8')
 ).DistributionConfig;
 
-// Fields the template changes on purpose, relative to the fixture: the home page and a real
-// 404 (review item #1). Once these are live, refresh the fixture and empty this again.
-const INTENDED_CHANGES: Record<string, unknown> = {
-  DefaultRootObject: 'index.html',
-  CustomErrorResponses: [
-    { ErrorCode: 403, ResponseCode: 404, ResponsePagePath: '/404.html', ErrorCachingMinTTL: 60 },
-  ],
-};
+// Fields the template changes on purpose, relative to the fixture. Keep it empty except in a
+// PR that changes the live distribution; refresh the fixture and empty it again once live.
+const INTENDED_CHANGES: Record<string, unknown> = {};
 
 const items = (x: any) => x?.Items ?? [];
 
