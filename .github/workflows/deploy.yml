@@ -70,20 +70,21 @@ jobs:
           cd frontend
           CI=true npm run build
 
-      # Against the local build, so a broken page or test is caught before anything is published
-      - name: Smoke Test the Build
-        run: |
-          cd e2e
-          npm ci
-          npx playwright install --with-deps chromium
-          npm test
-
       - name: Upload Built Frontend Artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: frontend-dist
           path: frontend/dist/portfolio-app/browser
           retention-days: 1
+
+      # Against the local build, so a broken page or test is caught before anything is published.
+      # After the upload, so these packages cannot change the files that get deployed.
+      - name: Smoke Test the Build
+        run: |
+          cd e2e
+          npm ci
+          npx playwright install --with-deps chromium
+          npm test
 
       - name: Install & Build IaC
         run: |
@@ -155,6 +156,8 @@ jobs:
     name: Smoke Test the Live Site
     needs: deploy
     runs-on: ubuntu-latest
+    # A hung browser download must not hold up the next deploy, which queues behind this run
+    timeout-minutes: 10
     steps:
       - name: Checkout Repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

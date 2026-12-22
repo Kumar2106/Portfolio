@@ -10,12 +10,12 @@ test('the page loads with no console errors and the contact form submits', async
   await page.route('**/*', (route) => {
     const request = route.request();
     const isPost = request.method() === 'POST';
-    if (!isPost && !request.url().endsWith('/health')) return route.continue();
-    if (isPost) posts.push(request.url());
+    if (!isPost) return route.continue();
+    posts.push(request.url());
     return route.fulfill({
       status: 200,
       headers: { 'access-control-allow-origin': '*' },
-      json: { status: 'healthy', message: 'ok' },
+      json: { message: 'ok' },
     });
   });
 
@@ -29,7 +29,8 @@ test('the page loads with no console errors and the contact form submits', async
   await page.locator('#contact button[type="submit"]').click();
 
   await expect(page.locator('.form-success-alert')).toBeVisible();
-  // The local build is made for production too, so it posts to the same path
-  expect(posts.map((url) => new URL(url).pathname)).toEqual(['/prod/contact']);
+  // The whole address, since a wrong host would break the form for visitors while the fake still replied.
+  // The local build is made for production too, so it posts to the same one.
+  expect(posts).toEqual(['https://f50b2igl9b.execute-api.ap-south-1.amazonaws.com/prod/contact']);
   expect(errors).toEqual([]);
 });

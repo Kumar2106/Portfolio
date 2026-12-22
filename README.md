@@ -172,7 +172,7 @@ The portfolio services are deployed to AWS via GitHub Actions using **AWS OpenID
 Each pipeline runs its test/validate job on pull requests to `main` that match its path filters; the deploy job runs only on pushes to `main` (or `workflow_dispatch`). Third-party actions are pinned to commit SHAs and kept current by Dependabot (`.github/dependabot.yml`).
 
 ### 1. Frontend & Hosting Pipeline (`.github/workflows/deploy.yml`)
-- **Trigger**: Changes to `frontend/**`, `iac/**`, or `.github/workflows/deploy.yml`.
+- **Trigger**: Changes to `frontend/**`, `iac/**`, `e2e/**`, `backend/src/contact-rules.ts`, or `.github/workflows/deploy.yml`.
 - **Process**:
   1. Runs the Angular unit tests and compiles the production bundle (`frontend/dist/portfolio-app/browser`), shared with the deploy job as a build artifact.
   2. Smoke tests the build in a browser (`e2e/`), then builds the CDK app and runs `cdk synth`.
