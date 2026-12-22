@@ -13,9 +13,14 @@ const live: any = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'fixtures/live-distribution-config.json'), 'utf8')
 ).DistributionConfig;
 
-// Fields the template changes on purpose, relative to the fixture. Empty while the import
-// is pending: the imported template must equal the live distribution exactly.
-const INTENDED_CHANGES: Record<string, unknown> = {};
+// Fields the template changes on purpose, relative to the fixture: the home page and a real
+// 404 (review item #1). Once these are live, refresh the fixture and empty this again.
+const INTENDED_CHANGES: Record<string, unknown> = {
+  DefaultRootObject: 'index.html',
+  CustomErrorResponses: [
+    { ErrorCode: 403, ResponseCode: 404, ResponsePagePath: '/404.html', ErrorCachingMinTTL: 60 },
+  ],
+};
 
 const items = (x: any) => x?.Items ?? [];
 
@@ -168,6 +173,15 @@ describe('Imported live distribution', () => {
       CachedMethods: [...config.DefaultCacheBehavior.CachedMethods].sort(),
     };
     expect(config).toEqual({ ...liveAsCloudFormation(), ...INTENDED_CHANGES });
+  });
+
+  it('points the root and error responses at files the frontend build ships', () => {
+    const config = distributions[0][1].Properties.DistributionConfig;
+    const publicDir = path.join(__dirname, '../../frontend/public');
+    for (const { ResponsePagePath } of config.CustomErrorResponses) {
+      expect(fs.existsSync(path.join(publicDir, ResponsePagePath))).toBe(true);
+    }
+    expect(config.DefaultRootObject).toBe('index.html');
   });
 
   it('keeps the WAF web ACL, certificate and OAC that cdk.json names', () => {

@@ -37,7 +37,8 @@ export class LiveDistribution extends Construct {
       distributionConfig: {
         aliases: [LIVE.alias],
         comment: '',
-        defaultRootObject: '',
+        // Without this, '/' reaches S3 as an empty key and is served by the error rule.
+        defaultRootObject: 'index.html',
         enabled: true,
         httpVersion: 'http2',
         ipv6Enabled: true,
@@ -65,8 +66,10 @@ export class LiveDistribution extends Construct {
           cachePolicyId: LIVE.cachePolicyId,
           smoothStreaming: false,
         },
+        // A missing key comes back from S3 as 403, not 404: CloudFront has no s3:ListBucket.
+        // CloudFront's own 403s (a method other than GET/HEAD, or a WAF block) get the same page.
         customErrorResponses: [
-          { errorCode: 403, responseCode: 200, responsePagePath: '/index.html', errorCachingMinTtl: 10 },
+          { errorCode: 403, responseCode: 404, responsePagePath: '/404.html', errorCachingMinTtl: 60 },
         ],
         viewerCertificate: {
           acmCertificateArn: LIVE.certificateArn,

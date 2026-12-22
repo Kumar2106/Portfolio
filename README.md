@@ -97,7 +97,7 @@ Compiled static artifacts are generated in `frontend/dist/portfolio-app/browser`
 
 ### 2. Infrastructure as Code (`iac/`)
 
-The infrastructure provisions a private S3 origin, CloudFront distribution with Origin Access Control (OAC), SPA 403/404 client-side routing rewrites, and optional Route 53 / ACM SSL mapping.
+The infrastructure provisions a private S3 origin, CloudFront distribution with Origin Access Control (OAC), error pages, and optional Route 53 / ACM SSL mapping. The live site's distribution is the hand-made one imported into the stack; see `iac/README.md`.
 
 ```bash
 cd iac
