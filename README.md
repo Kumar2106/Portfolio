@@ -10,7 +10,7 @@ A modern, cloud-native developer portfolio application built with **Angular (Sig
 
 ## 📁 Repository Structure
 
-The repository is modularized into three distinct packages:
+The repository is modularized into these packages:
 
 ```
 Portfolio/
@@ -30,6 +30,7 @@ Portfolio/
 │   ├── lib/                # Infrastructure stack (S3, CloudFront OAC, Route53, SPA routing)
 │   ├── cdk.json            # CDK configuration & context
 │   └── package.json        # CDK dependencies & scripts
+├── e2e/                    # Playwright smoke test of the built and the published site
 ├── .github/workflows/      # Automated CI/CD deployment pipelines
 └── README.md
 ```
@@ -171,12 +172,13 @@ The portfolio services are deployed to AWS via GitHub Actions using **AWS OpenID
 Each pipeline runs its test/validate job on pull requests to `main` that match its path filters; the deploy job runs only on pushes to `main` (or `workflow_dispatch`). Third-party actions are pinned to commit SHAs and kept current by Dependabot (`.github/dependabot.yml`).
 
 ### 1. Frontend & Hosting Pipeline (`.github/workflows/deploy.yml`)
-- **Trigger**: Changes to `frontend/**`, `iac/**`, or `.github/workflows/deploy.yml`.
+- **Trigger**: Changes to `frontend/**`, `iac/**`, `e2e/**`, `backend/src/contact-rules.ts`, or `.github/workflows/deploy.yml`.
 - **Process**:
   1. Runs the Angular unit tests and compiles the production bundle (`frontend/dist/portfolio-app/browser`), shared with the deploy job as a build artifact.
-  2. Builds the CDK app and runs `cdk synth`.
+  2. Smoke tests the build in a browser (`e2e/`), then builds the CDK app and runs `cdk synth`.
   3. Assumes the frontend OIDC role (`AWS_FRONTEND_ROLE_ARN`).
   4. Runs `cdk deploy PortfolioStack`, whose `BucketDeployment` uploads the assets to the private S3 bucket and invalidates the CloudFront cache (`/*`).
+  5. Runs the same smoke test against the published site. The contact API is faked, so no email is sent. To run it locally, after building the frontend: `cd e2e && npm ci && PW_CHANNEL=chrome npm test`.
 
 ### 2. Backend Serverless API Pipeline (`.github/workflows/deploy-backend.yml`)
 - **Trigger**: Changes to `backend/**` or `.github/workflows/deploy-backend.yml` (or `workflow_dispatch` with a stage input).
