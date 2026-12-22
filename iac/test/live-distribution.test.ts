@@ -185,6 +185,13 @@ describe('Imported live distribution', () => {
     ]);
   });
 
+  it('has an import mapping that names this resource and distribution', () => {
+    const mapping = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../scripts/import-mapping.json'), 'utf8')
+    );
+    expect(mapping).toEqual({ [distributions[0][0]]: { Id: 'E2GV3YO0H8G1TK' } });
+  });
+
   it('refuses to model a different distribution', () => {
     expect(() => synth({ existingDistributionId: 'E3P87CEWTHJMV6' })).toThrow(
       /must be E2GV3YO0H8G1TK/
