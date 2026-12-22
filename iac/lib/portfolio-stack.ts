@@ -12,6 +12,7 @@ import {
   aws_route53_targets as targets,
 } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
+import { LIVE, LiveDistribution } from './live-distribution';
 
 export interface PortfolioStackProps extends cdk.StackProps {
   /** Optional custom domain name (e.g. aditya.weinventify.com) */
@@ -63,6 +64,19 @@ export class PortfolioStack extends cdk.Stack {
         'PortfolioFrontendBucket',
         props.existingBucketName
       );
+
+      // The hand-made distribution is imported into this stack (review item #1) as an exact copy
+      // of its live config. The template models that one distribution, so refuse any other.
+      if (
+        props.existingDistributionId !== LIVE.distributionId ||
+        props.existingDistributionDomainName !== LIVE.domainName
+      ) {
+        throw new Error(
+          `existingDistributionId/existingDistributionDomainName must be ${LIVE.distributionId}/${LIVE.domainName}, ` +
+            'the distribution modelled in lib/live-distribution.ts'
+        );
+      }
+      new LiveDistribution(this, 'LiveDistribution');
 
       this.distribution = cloudfront.Distribution.fromDistributionAttributes(
         this,

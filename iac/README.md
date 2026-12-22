@@ -107,6 +107,34 @@ Rollout order (run from `iac/`, and always pass `--profile personal` to `cdk syn
 > [!NOTE]
 > If `PortfolioStack` later creates new resource types, `PortfolioCdkExecPolicy` must be extended in the same PR.
 
+#### Importing the live distribution (review item #1)
+The distribution `E2GV3YO0H8G1TK` was made by hand. `lib/live-distribution.ts` models it field for field, and `cdk import` adopts it into `PortfolioStack` without changing it: no new distribution, no alias or DNS change. Run this **once**, by hand, from the PR branch that adds it, **before** that PR merges. Until it merges, merge nothing else to `main`: a CI deploy of the old template would drop the resource from the stack again (Retain means nothing is deleted, but the import would have to be redone).
+
+Prerequisite: `PortfolioOidcStack` deployed with the CloudFront permissions (`PortfolioCdkExecPolicy` v3 or later).
+
+From `iac/`, with the frontend built at the same commit (`cd ../frontend && npm run build`):
+1. Check the template still matches live (`0 mismatches` expected):
+   ```bash
+   aws cloudfront get-distribution-config --id E2GV3YO0H8G1TK --profile personal > /tmp/live.json
+   npx cdk synth PortfolioStack --profile personal -o /tmp/portfolio-out --quiet
+   python3 scripts/compare-live-distribution.py /tmp/live.json /tmp/portfolio-out/PortfolioStack.template.json
+   ```
+2. `npx cdk diff PortfolioStack --profile personal`: expect only `[+] AWS::CloudFront::Distribution PortfolioLiveDistribution` (and CDK metadata).
+3. Import:
+   ```bash
+   npx cdk import PortfolioStack --profile personal --resource-mapping scripts/import-mapping.json
+   ```
+   If it asks about pending changes that a later deploy will reconcile, that is the CDK metadata; answer yes. If the import fails, CloudFormation rolls it back and the distribution is untouched.
+4. Confirm (both read-only):
+   ```bash
+   aws cloudformation describe-stack-resource --stack-name PortfolioStack --logical-resource-id PortfolioLiveDistribution --region ap-south-1 --profile personal --query 'StackResourceDetail.[PhysicalResourceId,ResourceStatus]' --output text
+   aws cloudformation detect-stack-resource-drift --stack-name PortfolioStack --logical-resource-id PortfolioLiveDistribution --region ap-south-1 --profile personal --query 'StackResourceDrift.StackResourceDriftStatus' --output text
+   ```
+   Expect `E2GV3YO0H8G1TK IMPORT_COMPLETE` and `IN_SYNC`.
+5. Merge the PR. Its CI deploy must show no change to the distribution.
+
+After the import, any change to the distribution goes through `lib/live-distribution.ts`, and `test/live-distribution.test.ts` lists it in `INTENDED_CHANGES` and refreshes `test/fixtures/live-distribution-config.json` once it is live. Don't edit the distribution in the console: the next deploy would undo it.
+
 #### CloudFront permissions (review item #1)
 The live distribution is being imported into `PortfolioStack` (see `docs/fixes/01-cloudfront-error-path.md`). `PortfolioCdkExecPolicy` therefore lets CloudFormation:
 - read, update and tag **only** the distribution named by the `distributionId` context; it can never create a distribution, and `DeleteDistribution` on it is denied;

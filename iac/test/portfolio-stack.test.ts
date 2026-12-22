@@ -39,6 +39,7 @@ describe('PortfolioStack', () => {
       'AWS::Lambda::LayerVersion',
       'Custom::CDKBucketDeployment',
       'AWS::CDK::Metadata',
+      'AWS::CloudFront::Distribution',
     ]);
 
     const resources = templateJson.Resources ?? {};
