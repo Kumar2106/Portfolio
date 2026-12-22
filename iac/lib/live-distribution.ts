@@ -67,7 +67,7 @@ export class LiveDistribution extends Construct {
           smoothStreaming: false,
         },
         // A missing key comes back from S3 as 403, not 404: CloudFront has no s3:ListBucket.
-        // A WAF block is also a 403, so it shows the same page.
+        // CloudFront's own 403s (a method other than GET/HEAD, or a WAF block) get the same page.
         customErrorResponses: [
           { errorCode: 403, responseCode: 404, responsePagePath: '/404.html', errorCachingMinTtl: 60 },
         ],

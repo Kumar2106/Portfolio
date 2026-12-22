@@ -19,7 +19,7 @@ The infrastructure provisions a production-grade, highly available, and secure s
    - Origin configured with **Origin Access Control (OAC)** (zero direct public S3 access).
    - HTTPS redirect with TLSv1.2_2021 minimum protocol security.
    - Caching optimized with automatic Brotli and Gzip compression.
-   - **Error responses (live site)**: `/` serves `index.html` as the default root object, and a missing path returns `/404.html` with status 404. S3 answers 403 for a missing key (CloudFront has no `s3:ListBucket`), so the rule maps 403; a WAF block shows the same page. A stack that creates its own distribution still rewrites 403 and 404 to `/index.html` with HTTP 200.
+   - **Error responses (live site)**: `/` serves `index.html` as the default root object, and a missing path returns `/404.html` with status 404. S3 answers 403 for a missing key (CloudFront has no `s3:ListBucket`), so the rule maps 403. CloudFront's own 403s get the same page: a method other than GET or HEAD, or a WAF block (the WAF rule groups are currently in Count mode, so it blocks nothing). A stack that creates its own distribution still rewrites 403 and 404 to `/index.html` with HTTP 200.
    - **Still managed by hand**: the site bucket and its policy, the WAF web ACL, the Route 53 records and the ACM certificate.
 3. **Automated Deployment (`BucketDeployment`)**:
    - When the frontend production bundle is compiled (`frontend/dist/portfolio-app/browser`), CDK automatically synchronizes the files to S3 and triggers a CloudFront invalidation (`/*`).
@@ -137,7 +137,7 @@ From `iac/`, with the frontend built at the same commit (`cd ../frontend && npm 
 After the import, any change to the distribution goes through `lib/live-distribution.ts`, and `test/live-distribution.test.ts` lists it in `INTENDED_CHANGES` until it is live; then refresh the fixture with the command in step 1 and empty `INTENDED_CHANGES` again. Don't edit the distribution in the console: the next deploy would undo it.
 
 #### CloudFront permissions (review item #1)
-The live distribution is being imported into `PortfolioStack` (see `docs/fixes/01-cloudfront-error-path.md`). `PortfolioCdkExecPolicy` therefore lets CloudFormation:
+The live distribution is imported into `PortfolioStack`, so `PortfolioCdkExecPolicy` lets CloudFormation:
 - read, update and tag **only** the distribution named by the `distributionId` context; it can never create a distribution, and `DeleteDistribution` on it is denied;
 - make the read-only calls the distribution's update handler lists (`GetVpcOrigin`, `GetConnectionGroup`);
 - read the exact WAF web ACL and ACM certificate on the distribution (`distributionWebAclArn`, `distributionCertificateArn` context), so resubmitting the config can't fail on a read check;

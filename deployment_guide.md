@@ -17,7 +17,7 @@ graph LR
 Key Architectural Principles:
 - **Private S3 Origin**: Direct public access is blocked via `BlockPublicAccess.BLOCK_ALL` and SSL is strictly enforced.
 - **Origin Access Control (OAC)**: CloudFront authenticates with S3 using AWS SigV4 via OAC (replacing legacy OAI).
-- **SPA Error Routing**: Client-side routing requests (403 and 404) are rewritten to `/index.html` with HTTP 200 so deep links work seamlessly on page refresh.
+- **Error Pages**: the live site serves `index.html` at `/` and returns `404.html` with status 404 for any missing path (it is a single page with `#anchor` navigation, so there are no deep links). A stack that creates its own distribution instead rewrites 403 and 404 to `/index.html` with HTTP 200.
 
 ---
 
