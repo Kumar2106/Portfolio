@@ -22,7 +22,7 @@ export class Calculator {
   });
 
   protected readonly optimizedCost = computed(() => {
-    // 28% AWS savings based on solutions architecture optimization rules
+    // An assumed 28% saving, for illustration only
     return Math.round(this.unoptimizedCost() * 0.72);
   });
 

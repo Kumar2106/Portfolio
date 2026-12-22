@@ -1,3 +1,10 @@
 :host {
   display: contents;
 }
+
+.demo-note {
+  margin-top: 0.75rem;
+  max-width: 650px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
