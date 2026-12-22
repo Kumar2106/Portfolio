@@ -15,7 +15,7 @@ vi.mock('@aws-sdk/client-ses', () => {
     SESClient: vi.fn(function () {
       return { send: mockSend };
     }),
-    SendEmailCommand: vi.fn(function (args: any) {
+    SendEmailCommand: vi.fn(function (args: unknown) {
       return args;
     }),
   };
@@ -36,7 +36,7 @@ function createMockEvent(overrides: Partial<APIGatewayProxyEvent> = {}): APIGate
     queryStringParameters: null,
     multiValueQueryStringParameters: null,
     stageVariables: null,
-    requestContext: {} as any,
+    requestContext: {} as APIGatewayProxyEvent['requestContext'],
     resource: '',
     ...overrides,
   };

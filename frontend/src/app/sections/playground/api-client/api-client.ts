@@ -6,13 +6,13 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { NgIf } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { API_RESPONSES, ApiEndpoint } from './api-client.data';
 
 @Component({
   selector: 'app-playground-api-client',
-  imports: [NgIf, FormsModule],
+  imports: [FormsModule],
   templateUrl: './api-client.html',
   styleUrl: './api-client.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

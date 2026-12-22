@@ -227,12 +227,19 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     await sesClient.send(emailCommand);
 
     return successResponse();
-  } catch (err: any) {
+  } catch (err) {
+    const error = err as
+      | {
+          name?: string;
+          message?: string;
+          $metadata?: { requestId?: string; httpStatusCode?: number };
+        }
+      | undefined;
     console.error('contact: send_failed', {
-      errorName: err?.name,
-      errorMessage: err?.message,
-      sesRequestId: err?.$metadata?.requestId,
-      httpStatus: err?.$metadata?.httpStatusCode,
+      errorName: error?.name,
+      errorMessage: error?.message,
+      sesRequestId: error?.$metadata?.requestId,
+      httpStatus: error?.$metadata?.httpStatusCode,
       nameLength: cleanName.length,
       messageLength: cleanMessage.length,
     });

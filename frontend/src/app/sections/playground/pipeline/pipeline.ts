@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, input, signal } from '@angular/core';
-import { NgIf } from '@angular/common';
+
 import { PIPELINE_STEPS } from './pipeline.data';
 
 @Component({
   selector: 'app-playground-pipeline',
-  imports: [NgIf],
+  imports: [],
   templateUrl: './pipeline.html',
   styleUrl: './pipeline.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
