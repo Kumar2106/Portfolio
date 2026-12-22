@@ -9,6 +9,7 @@ on:
       # Shared contact validation rules, compiled into the frontend too
       - 'backend/src/contact-rules.ts'
       - 'iac/**'
+      - 'e2e/**'
       - '.github/workflows/deploy.yml'
   pull_request:
     branches:
@@ -18,6 +19,7 @@ on:
       # Shared contact validation rules, compiled into the frontend too
       - 'backend/src/contact-rules.ts'
       - 'iac/**'
+      - 'e2e/**'
       - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
@@ -51,6 +53,7 @@ jobs:
           cache-dependency-path: |
             frontend/package-lock.json
             iac/package-lock.json
+            e2e/package-lock.json
 
       - name: Install Frontend Dependencies
         run: |
@@ -66,6 +69,14 @@ jobs:
         run: |
           cd frontend
           CI=true npm run build
+
+      # Against the local build, so a broken page or test is caught before anything is published
+      - name: Smoke Test the Build
+        run: |
+          cd e2e
+          npm ci
+          npx playwright install --with-deps chromium
+          npm test
 
       - name: Upload Built Frontend Artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -138,3 +149,28 @@ jobs:
           [[ "$DEPLOYED_DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || exit 1
           echo "::notice title=Live Website URL::https://${DEPLOYED_DOMAIN}"
           echo "Public Website URL: https://${DEPLOYED_DOMAIN}"
+
+  # A separate job, so the browser and its packages never run beside the AWS credentials
+  smoke:
+    name: Smoke Test the Live Site
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Smoke Test
+        env:
+          BASE_URL: https://${{ vars.DOMAIN_NAME || 'aditya.weinventify.com' }}
+        run: |
+          cd e2e
+          npm ci
+          npx playwright install --with-deps chromium
+          npm test
