@@ -57,7 +57,7 @@ Portfolio/
 ## 🛠️ Tech Stack
 
 * **Frontend:** Angular 22, TypeScript, Reactive Signals, CSS3 Custom Properties
-* **Backend:** AWS SAM (Serverless Application Model), AWS Lambda (Node.js 22 / ARM64), Amazon API Gateway, Amazon SES
+* **Backend:** AWS SAM (Serverless Application Model), AWS Lambda (Node.js 24 / ARM64), Amazon API Gateway, Amazon SES
 * **Infrastructure as Code (IaC):** AWS CDK v2 (TypeScript), CloudFormation
 * **AWS Services:** Amazon S3 (Private), CloudFront CDN (Origin Access Control), Route 53, ACM (SSL/TLS), Lambda, API Gateway, SES
 * **Testing:** Vitest, Angular TestBed
@@ -68,7 +68,7 @@ Portfolio/
 ## 🚀 Getting Started
 
 ### Prerequisites
-* Node.js `^22.22.3` or `^24.15.0` (required by Angular 22)
+* Node.js `^24.15.0` (the version CI and the Lambda use)
 * npm `^10.0.0` or higher
 * AWS CLI configured (`aws configure` or SSO)
 
