@@ -320,13 +320,16 @@ export class PortfolioOidcStack extends cdk.Stack {
         // uses no VPC origins or connection groups, but if the handler makes these calls anyway,
         // a missing grant would fail the update and then its rollback.
         new iam.PolicyStatement({
-          sid: 'PortfolioDistributionHandlerReads',
+          sid: 'PortfolioDistributionHandlerVpcOriginRead',
           effect: iam.Effect.ALLOW,
-          actions: ['cloudfront:GetVpcOrigin', 'cloudfront:GetConnectionGroup'],
-          resources: [
-            `arn:aws:cloudfront::${this.account}:vpcorigin/*`,
-            `arn:aws:cloudfront::${this.account}:connection-group/*`,
-          ],
+          actions: ['cloudfront:GetVpcOrigin'],
+          resources: [`arn:aws:cloudfront::${this.account}:vpcorigin/*`],
+        }),
+        new iam.PolicyStatement({
+          sid: 'PortfolioDistributionHandlerConnectionGroupRead',
+          effect: iam.Effect.ALLOW,
+          actions: ['cloudfront:GetConnectionGroup'],
+          resources: [`arn:aws:cloudfront::${this.account}:connection-group/*`],
         }),
         // Security response headers (review item #2): a response headers policy attached to the
         // distribution. Create takes no resource ARN; the others are scoped to policies of this type.

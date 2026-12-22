@@ -432,6 +432,40 @@ describe('PortfolioOidcStack', () => {
       }
     });
 
+    it('allows exactly this set of CloudFront actions, each on exactly these resources', () => {
+      // Any new CloudFront grant must be added here on purpose. Catches wildcard actions
+      // (cloudfront:Create*, cloudfront:*Distribution) and wider resources (distribution/*).
+      const expected: Record<string, string[]> = {
+        'cloudfront:GetDistribution': ['distribution/E2GV3YO0H8G1TK'],
+        'cloudfront:GetDistributionConfig': ['distribution/E2GV3YO0H8G1TK'],
+        'cloudfront:UpdateDistribution': ['distribution/E2GV3YO0H8G1TK'],
+        'cloudfront:ListTagsForResource': ['distribution/E2GV3YO0H8G1TK'],
+        'cloudfront:TagResource': ['distribution/E2GV3YO0H8G1TK'],
+        'cloudfront:UntagResource': ['distribution/E2GV3YO0H8G1TK'],
+        'cloudfront:GetVpcOrigin': ['vpcorigin/*'],
+        'cloudfront:GetConnectionGroup': ['connection-group/*'],
+        'cloudfront:CreateResponseHeadersPolicy': ['*'],
+        'cloudfront:GetResponseHeadersPolicy': ['response-headers-policy/*'],
+        'cloudfront:UpdateResponseHeadersPolicy': ['response-headers-policy/*'],
+        'cloudfront:DeleteResponseHeadersPolicy': ['response-headers-policy/*'],
+      };
+      const prefix = 'arn:aws:cloudfront::${AWS::AccountId}:';
+      const granted: Record<string, string[]> = {};
+      for (const stmt of statements.filter((s) => s.Effect === 'Allow')) {
+        const resources = toArray(stmt.Resource ?? [])
+          .map(resourceToString)
+          .map((r) => (r.startsWith(prefix) ? r.slice(prefix.length) : r));
+        for (const action of toArray(stmt.Action)) {
+          if (!action.toLowerCase().startsWith('cloudfront:')) continue;
+          expect(action).not.toContain('*');
+          // Each action may appear in one statement only, with only that statement's resources.
+          expect(granted[action]).toBeUndefined();
+          granted[action] = [...resources].sort();
+        }
+      }
+      expect(granted).toEqual(expected);
+    });
+
     it('reads the exact web ACL and certificate, and nothing else of WAF or ACM', () => {
       const waf = statements.find((s) => s.Sid === 'PortfolioDistributionWebAclRead');
       expect(toArray(waf!.Action)).toEqual(['wafv2:GetWebACL']);
