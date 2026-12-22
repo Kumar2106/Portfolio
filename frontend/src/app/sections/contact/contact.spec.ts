@@ -8,6 +8,40 @@ describe('Contact', () => {
     }).compileComponents();
   });
 
+  // Tests run with the development environment, so a test can never email anyone.
+  it('should simulate sending, without any request, when no API URL is configured', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const app = TestBed.createComponent(Contact).componentInstance;
+    expect(app['contactApiUrl']).toBe('');
+
+    app['contactForm'].name.set('Jane Doe');
+    app['contactForm'].email.set('jane@example.com');
+    app['contactForm'].message.set('Hello');
+    app['onSubmit'](new Event('submit'));
+
+    expect(app['formStatus']()).toBe('sending');
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+
+  it('should post the message to the configured API URL', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
+    const app = TestBed.createComponent(Contact).componentInstance;
+    app['contactApiUrl'] = 'https://api.example.test/contact';
+
+    app['contactForm'].name.set('Jane Doe');
+    app['contactForm'].email.set('jane@example.com');
+    app['contactForm'].message.set('Hello');
+    await app['onSubmit'](new Event('submit'));
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://api.example.test/contact',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(app['formStatus']()).toBe('success');
+    fetchSpy.mockRestore();
+  });
+
   it('should hide every icon from assistive technology in each form state', async () => {
     const fixture = TestBed.createComponent(Contact);
     const el = fixture.nativeElement as HTMLElement;

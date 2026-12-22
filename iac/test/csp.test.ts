@@ -33,7 +33,7 @@ describe('Content-Security-Policy meta tag', () => {
   });
 
   it('allows the API the contact form posts to', () => {
-    const [, origin] = read('src/app/sections/contact/contact.ts').match(/'(https:\/\/[^/']+)\/prod\/contact'/)!;
+    const [, origin] = read('src/environments/environment.ts').match(/'(https:\/\/[^/']+)\/prod\/contact'/)!;
     expect(directive('connect-src')).toContain(origin);
   });
 
