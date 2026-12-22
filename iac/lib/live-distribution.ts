@@ -1,7 +1,6 @@
 import * as cdk from 'aws-cdk-lib';
 import { aws_cloudfront as cloudfront } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
-import { securityHeadersPolicy } from './security-headers';
 
 /**
  * The site's CloudFront distribution E2GV3YO0H8G1TK. It was made by hand in the console and
@@ -26,6 +25,9 @@ export const LIVE = {
   originAccessControlId: 'E1J81458BA6GC3',
   // Managed-CachingOptimized
   cachePolicyId: '658327ea-f89d-4fab-a63d-7e88639e58f6',
+  // Managed-SecurityHeadersPolicy. The distribution is on CloudFront's Free pricing plan, which
+  // rejects custom response headers policies; the CSP is a <meta> tag in frontend/src/index.html.
+  responseHeadersPolicyId: '67f7725c-6f97-4210-82d7-5512b31e9d03',
 } as const;
 
 export class LiveDistribution extends Construct {
@@ -33,8 +35,6 @@ export class LiveDistribution extends Construct {
 
   constructor(scope: Construct, id: string) {
     super(scope, id);
-
-    const headers = securityHeadersPolicy(this, 'SecurityHeaders');
 
     this.cfn = new cloudfront.CfnDistribution(this, 'Resource', {
       distributionConfig: {
@@ -67,7 +67,7 @@ export class LiveDistribution extends Construct {
           cachedMethods: ['HEAD', 'GET'],
           compress: true,
           cachePolicyId: LIVE.cachePolicyId,
-          responseHeadersPolicyId: headers.responseHeadersPolicyId,
+          responseHeadersPolicyId: LIVE.responseHeadersPolicyId,
           smoothStreaming: false,
         },
         // A missing key comes back from S3 as 403, not 404: CloudFront has no s3:ListBucket.
