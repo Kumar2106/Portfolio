@@ -7,7 +7,8 @@ import { PortfolioStack } from '../lib/portfolio-stack.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// The live config at import time (aws cloudfront get-distribution-config).
+// The live config, exactly as `aws cloudfront get-distribution-config --id E2GV3YO0H8G1TK`
+// prints it. Refresh it with that command; its ETag changes whenever the config does.
 const live: any = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'fixtures/live-distribution-config.json'), 'utf8')
 ).DistributionConfig;
@@ -18,41 +19,72 @@ const INTENDED_CHANGES: Record<string, unknown> = {};
 
 const items = (x: any) => x?.Items ?? [];
 
+// Live fields the template carries (CallerReference is fixed by CloudFront and not sent).
+const MODELLED: RegExp[] = [
+  /^CallerReference$/,
+  /^Aliases\.(Quantity|Items\[\d+\])$/,
+  /^(Comment|DefaultRootObject|Enabled|HttpVersion|IsIPV6Enabled|PriceClass|WebACLId|Staging)$/,
+  /^Origins\.Quantity$/,
+  /^Origins\.Items\[0\]\.(Id|DomainName|OriginPath|OriginAccessControlId|ConnectionAttempts|ConnectionTimeout|OriginShield\.Enabled)$/,
+  /^Origins\.Items\[0\]\.S3OriginConfig\.(OriginAccessIdentity|OriginReadTimeout)$/,
+  /^DefaultCacheBehavior\.(TargetOriginId|ViewerProtocolPolicy|Compress|CachePolicyId|SmoothStreaming)$/,
+  /^DefaultCacheBehavior\.AllowedMethods\.(Quantity|Items\[\d+\])$/,
+  /^DefaultCacheBehavior\.AllowedMethods\.CachedMethods\.(Quantity|Items\[\d+\])$/,
+  /^CustomErrorResponses\.Quantity$/,
+  /^CustomErrorResponses\.Items\[\d+\]\.(ErrorCode|ResponsePagePath|ResponseCode|ErrorCachingMinTTL)$/,
+  /^ViewerCertificate\.(ACMCertificateArn|SSLSupportMethod|MinimumProtocolVersion)$/,
+  /^Restrictions\.GeoRestriction\.RestrictionType$/,
+];
+
+// Every other live field, with the only value the template is safe for: empty, off, or (for
+// the certificate) what ACMCertificateArn already sets.
+const UNMODELLED: Record<string, unknown> = {
+  'Origins.Items[0].CustomHeaders.Quantity': 0,
+  'OriginGroups.Quantity': 0,
+  'DefaultCacheBehavior.TrustedSigners.Enabled': false,
+  'DefaultCacheBehavior.TrustedSigners.Quantity': 0,
+  'DefaultCacheBehavior.TrustedKeyGroups.Enabled': false,
+  'DefaultCacheBehavior.TrustedKeyGroups.Quantity': 0,
+  'DefaultCacheBehavior.LambdaFunctionAssociations.Quantity': 0,
+  'DefaultCacheBehavior.FunctionAssociations.Quantity': 0,
+  'DefaultCacheBehavior.FieldLevelEncryptionId': '',
+  'DefaultCacheBehavior.GrpcConfig.Enabled': false,
+  'CacheBehaviors.Quantity': 0,
+  'Logging.Enabled': false,
+  'Logging.IncludeCookies': false,
+  'Logging.Bucket': '',
+  'Logging.Prefix': '',
+  'ViewerCertificate.CloudFrontDefaultCertificate': false,
+  'ViewerCertificate.Certificate': live.ViewerCertificate.ACMCertificateArn,
+  'ViewerCertificate.CertificateSource': 'acm',
+  'Restrictions.GeoRestriction.Quantity': 0,
+  ContinuousDeploymentPolicyId: '',
+};
+
+
 /** The live config written the way AWS::CloudFront::Distribution expects it. */
 function liveAsCloudFormation(): Record<string, unknown> {
-  // Everything the template leaves out must be empty or off on the live distribution,
-  // or the first update would reset it.
-  const d = live.DefaultCacheBehavior;
-  const unmodelled: Record<string, unknown> = {
-    'Logging.Enabled': live.Logging.Enabled,
-    'CacheBehaviors.Quantity': live.CacheBehaviors.Quantity,
-    'OriginGroups.Quantity': live.OriginGroups.Quantity,
-    ContinuousDeploymentPolicyId: live.ContinuousDeploymentPolicyId,
-    'DefaultCacheBehavior.FunctionAssociations': d.FunctionAssociations.Quantity,
-    'DefaultCacheBehavior.LambdaFunctionAssociations': d.LambdaFunctionAssociations.Quantity,
-    'DefaultCacheBehavior.TrustedSigners': d.TrustedSigners.Quantity,
-    'DefaultCacheBehavior.TrustedKeyGroups': d.TrustedKeyGroups.Quantity,
-    'DefaultCacheBehavior.FieldLevelEncryptionId': d.FieldLevelEncryptionId,
-    'DefaultCacheBehavior.ResponseHeadersPolicyId': d.ResponseHeadersPolicyId ?? '',
-    'DefaultCacheBehavior.OriginRequestPolicyId': d.OriginRequestPolicyId ?? '',
-    'DefaultCacheBehavior.RealtimeLogConfigArn': d.RealtimeLogConfigArn ?? '',
-    'DefaultCacheBehavior.GrpcConfig.Enabled': d.GrpcConfig?.Enabled ?? false,
+  // Every live field is either modelled below (MODELLED) or must hold exactly the value listed
+  // in UNMODELLED, so a field set in the console, or a new field AWS adds, fails here instead of
+  // being reset by the next update (CloudFront replaces the whole config).
+  const leaves: Record<string, unknown> = {};
+  const walk = (x: any, p: string) => {
+    if (Array.isArray(x)) {
+      if (x.length === 0) leaves[p] = [];
+      x.forEach((v, i) => walk(v, `${p}[${i}]`));
+    } else if (x && typeof x === 'object') {
+      if (Object.keys(x).length === 0) leaves[p] = {};
+      for (const [k, v] of Object.entries(x)) walk(v, p ? `${p}.${k}` : k);
+    } else {
+      leaves[p] = x;
+    }
   };
-  expect(unmodelled).toEqual({
-    'Logging.Enabled': false,
-    'CacheBehaviors.Quantity': 0,
-    'OriginGroups.Quantity': 0,
-    ContinuousDeploymentPolicyId: '',
-    'DefaultCacheBehavior.FunctionAssociations': 0,
-    'DefaultCacheBehavior.LambdaFunctionAssociations': 0,
-    'DefaultCacheBehavior.TrustedSigners': 0,
-    'DefaultCacheBehavior.TrustedKeyGroups': 0,
-    'DefaultCacheBehavior.FieldLevelEncryptionId': '',
-    'DefaultCacheBehavior.ResponseHeadersPolicyId': '',
-    'DefaultCacheBehavior.OriginRequestPolicyId': '',
-    'DefaultCacheBehavior.RealtimeLogConfigArn': '',
-    'DefaultCacheBehavior.GrpcConfig.Enabled': false,
-  });
+  walk(live, '');
+  const unmodelled = Object.fromEntries(
+    Object.entries(leaves).filter(([p]) => !MODELLED.some((re) => re.test(p)))
+  );
+  expect(unmodelled).toEqual(UNMODELLED);
+  const d = live.DefaultCacheBehavior;
 
   return {
     Aliases: items(live.Aliases),
@@ -64,9 +96,7 @@ function liveAsCloudFormation(): Record<string, unknown> {
     PriceClass: live.PriceClass,
     WebACLId: live.WebACLId,
     Staging: live.Staging,
-    Origins: items(live.Origins).map((o: any) => {
-      expect(o.CustomHeaders.Quantity).toBe(0);
-      return {
+    Origins: items(live.Origins).map((o: any) => ({
         Id: o.Id,
         DomainName: o.DomainName,
         OriginPath: o.OriginPath,
@@ -78,8 +108,7 @@ function liveAsCloudFormation(): Record<string, unknown> {
         ConnectionAttempts: o.ConnectionAttempts,
         ConnectionTimeout: o.ConnectionTimeout,
         OriginShield: { Enabled: o.OriginShield.Enabled },
-      };
-    }),
+    })),
     DefaultCacheBehavior: {
       TargetOriginId: d.TargetOriginId,
       ViewerProtocolPolicy: d.ViewerProtocolPolicy,
