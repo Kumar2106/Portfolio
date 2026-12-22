@@ -10,10 +10,14 @@ describe('Contact', () => {
     }).compileComponents();
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   // Tests run with the development environment, so a test can never email anyone.
   it('should simulate sending, without any request, when no API URL is configured', () => {
+    vi.useFakeTimers();
     const fetchSpy = vi.mocked(globalThis.fetch);
     const app = TestBed.createComponent(Contact).componentInstance;
     expect(app['contactApiUrl']).toBe('');
@@ -24,6 +28,8 @@ describe('Contact', () => {
     app['onSubmit'](new Event('submit'));
 
     expect(app['formStatus']()).toBe('sending');
+    vi.advanceTimersByTime(1000);
+    expect(app['formStatus']()).toBe('success');
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
