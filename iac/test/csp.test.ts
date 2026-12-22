@@ -19,7 +19,7 @@ describe('Content-Security-Policy meta tag', () => {
   });
 
   it('allows exactly the inline scripts in the page, by hash', () => {
-    const scripts = [...html.matchAll(/<!--[\s\S]*?-->|<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+    const scripts = [...html.matchAll(/<!--[\s\S]*?-->|<script(?![^>]*\ssrc=)(?![^>]*\stype="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/g)]
       .filter(([, body]) => body !== undefined)
       .map(([, body]) => `'sha256-${crypto.createHash('sha256').update(body, 'utf8').digest('base64')}'`);
     expect(directive('script-src')).toEqual(["'self'", ...scripts]);

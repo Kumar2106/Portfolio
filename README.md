@@ -93,6 +93,8 @@ npm run build
 
 Compiled static artifacts are generated in `frontend/dist/portfolio-app/browser`.
 
+Search and link-preview tags (description, Open Graph, Twitter, `Person` JSON-LD) are static in `frontend/src/index.html`; the preview image `public/og-image.png` is rendered from `frontend/design/social-card.html` (command in that file).
+
 The contact form's API URL is `contactApiUrl` in `frontend/src/environments/environment.ts`. `npm start` and the tests use `environment.development.ts`, where it is empty and sending is only simulated. A new API origin also needs adding to the CSP in `frontend/src/index.html`.
 
 ---

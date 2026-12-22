@@ -195,7 +195,8 @@ describe('ThemeService', () => {
   });
   describe('pre-paint script in index.html', () => {
     const doc = new DOMParser().parseFromString(indexHtml as string, 'text/html');
-    const inlineScripts = Array.from(doc.querySelectorAll('script:not([src])'));
+    // Executable ones: a JSON-LD block is data the browser never runs.
+    const inlineScripts = Array.from(doc.querySelectorAll('script:not([src]):not([type="application/ld+json"])'));
     const script = inlineScripts[0]?.textContent ?? '';
 
     it('should be the only inline script and sit in <head> above every stylesheet', () => {
