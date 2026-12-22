@@ -1,70 +1,122 @@
-        <!-- Widget 4: DevOps Pipeline Simulator -->
-        <div *ngIf="active()" class="pipeline-wrapper">
-          <div class="pipeline-grid">
-            
-            <!-- Process Flow Column -->
-            <div class="pipeline-steps-flow">
-              <h3 style="font-size: 1.1rem; margin-bottom: 1.25rem; font-family: var(--font-mono); color: var(--text-header);">Deployment Phases</h3>
-              
-              <div class="pipeline-flow-item" [class.active]="activeStage() === 1" [class.success]="activeStage() > 1">
-                <span class="flow-num">1</span>
-                <span>Code Linting</span>
-              </div>
-              <div class="pipeline-flow-item" [class.active]="activeStage() === 2" [class.success]="activeStage() > 2">
-                <span class="flow-num">2</span>
-                <span>Unit Tests</span>
-              </div>
-              <div class="pipeline-flow-item" [class.active]="activeStage() === 3" [class.success]="activeStage() > 3">
-                <span class="flow-num">3</span>
-                <span>Build Container</span>
-              </div>
-              <div class="pipeline-flow-item" [class.active]="activeStage() === 4" [class.success]="activeStage() > 4">
-                <span class="flow-num">4</span>
-                <span>ECR Registry</span>
-              </div>
-              <div class="pipeline-flow-item" [class.active]="activeStage() === 5" [class.success]="pipelineStatus() === 'success'">
-                <span class="flow-num">5</span>
-                <span>ECS Deploy</span>
-              </div>
-            </div>
+<!-- Widget 4: DevOps Pipeline Simulator -->
+<div *ngIf="active()" class="pipeline-wrapper">
+  <div class="pipeline-grid">
+    <!-- Process Flow Column -->
+    <div class="pipeline-steps-flow">
+      <h3
+        style="
+          font-size: 1.1rem;
+          margin-bottom: 1.25rem;
+          font-family: var(--font-mono);
+          color: var(--text-header);
+        "
+      >
+        Deployment Phases
+      </h3>
 
-            <!-- Terminal Output Log Console -->
-            <div class="pipeline-console">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                <span style="font-family: var(--font-mono); color: var(--text-header); font-size: 0.95rem;">Build Log Console</span>
-                <button class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem;" [disabled]="pipelineStatus() === 'running'" (click)="triggerPipelineDemo()">
-                  @if (pipelineStatus() === 'running') {
-                    Building...
-                  } @else {
-                    Run Build Pipeline
-                  }
-                </button>
-              </div>
+      <div
+        class="pipeline-flow-item"
+        [class.active]="activeStage() === 1"
+        [class.success]="activeStage() > 1"
+      >
+        <span class="flow-num">1</span>
+        <span>Code Linting</span>
+      </div>
+      <div
+        class="pipeline-flow-item"
+        [class.active]="activeStage() === 2"
+        [class.success]="activeStage() > 2"
+      >
+        <span class="flow-num">2</span>
+        <span>Unit Tests</span>
+      </div>
+      <div
+        class="pipeline-flow-item"
+        [class.active]="activeStage() === 3"
+        [class.success]="activeStage() > 3"
+      >
+        <span class="flow-num">3</span>
+        <span>Build Container</span>
+      </div>
+      <div
+        class="pipeline-flow-item"
+        [class.active]="activeStage() === 4"
+        [class.success]="activeStage() > 4"
+      >
+        <span class="flow-num">4</span>
+        <span>ECR Registry</span>
+      </div>
+      <div
+        class="pipeline-flow-item"
+        [class.active]="activeStage() === 5"
+        [class.success]="pipelineStatus() === 'success'"
+      >
+        <span class="flow-num">5</span>
+        <span>ECS Deploy</span>
+      </div>
+    </div>
 
-              <!-- Console output terminal panel -->
-              <div class="pipeline-console-window">
-                @if (pipelineLogs().length === 0) {
-                  <div class="console-idle">
-                    Console idle. Click "Run Build Pipeline" to simulate a deployment...
-                  </div>
-                }
-                
-                @for (log of pipelineLogs(); track $index) {
-                  <div class="log-line">{{ log }}</div>
-                }
-              </div>
+    <!-- Terminal Output Log Console -->
+    <div class="pipeline-console">
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 1rem;
+        "
+      >
+        <span style="font-family: var(--font-mono); color: var(--text-header); font-size: 0.95rem"
+          >Build Log Console</span
+        >
+        <button
+          class="btn btn-primary"
+          style="padding: 0.5rem 1rem; font-size: 0.85rem"
+          [disabled]="pipelineStatus() === 'running'"
+          (click)="triggerPipelineDemo()"
+        >
+          @if (pipelineStatus() === 'running') {
+            Building...
+          } @else {
+            Run Build Pipeline
+          }
+        </button>
+      </div>
 
-              <!-- Progress bar -->
-              <div *ngIf="pipelineStatus() === 'running'" class="pipeline-progress-wrapper" style="margin-top: 1rem;">
-                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.25rem;">
-                  <span>Deploy Progress</span>
-                  <span>{{ pipelineProgress() }}%</span>
-                </div>
-                <div class="progress-bar-bg">
-                  <div class="progress-bar-fill" [style.width.%]="pipelineProgress()"></div>
-                </div>
-              </div>
-            </div>
-
+      <!-- Console output terminal panel -->
+      <div class="pipeline-console-window">
+        @if (pipelineLogs().length === 0) {
+          <div class="console-idle">
+            Console idle. Click "Run Build Pipeline" to simulate a deployment...
           </div>
+        }
+
+        @for (log of pipelineLogs(); track $index) {
+          <div class="log-line">{{ log }}</div>
+        }
+      </div>
+
+      <!-- Progress bar -->
+      <div
+        *ngIf="pipelineStatus() === 'running'"
+        class="pipeline-progress-wrapper"
+        style="margin-top: 1rem"
+      >
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            margin-bottom: 0.25rem;
+          "
+        >
+          <span>Deploy Progress</span>
+          <span>{{ pipelineProgress() }}%</span>
         </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" [style.width.%]="pipelineProgress()"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

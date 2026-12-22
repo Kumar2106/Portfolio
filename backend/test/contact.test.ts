@@ -97,7 +97,12 @@ describe('Contact Form Lambda Handler', () => {
 
   it('should return 400 when name is missing or empty', async () => {
     const event = createMockEvent({
-      body: JSON.stringify({ name: '', email: 'alex@example.com', message: 'Hello!', elapsedMs: 5000 }),
+      body: JSON.stringify({
+        name: '',
+        email: 'alex@example.com',
+        message: 'Hello!',
+        elapsedMs: 5000,
+      }),
     });
     const response = await handler(event);
 
@@ -107,7 +112,12 @@ describe('Contact Form Lambda Handler', () => {
 
   it('should return 400 when name is whitespace only', async () => {
     const event = createMockEvent({
-      body: JSON.stringify({ name: '   ', email: 'alex@example.com', message: 'Hello!', elapsedMs: 5000 }),
+      body: JSON.stringify({
+        name: '   ',
+        email: 'alex@example.com',
+        message: 'Hello!',
+        elapsedMs: 5000,
+      }),
     });
     const response = await handler(event);
 
@@ -117,7 +127,12 @@ describe('Contact Form Lambda Handler', () => {
 
   it('should return 400 when email is invalid', async () => {
     const event = createMockEvent({
-      body: JSON.stringify({ name: 'Alex', email: 'not-an-email', message: 'Hello!', elapsedMs: 5000 }),
+      body: JSON.stringify({
+        name: 'Alex',
+        email: 'not-an-email',
+        message: 'Hello!',
+        elapsedMs: 5000,
+      }),
     });
     const response = await handler(event);
 
@@ -127,7 +142,12 @@ describe('Contact Form Lambda Handler', () => {
 
   it('should return 400 when message is missing or empty', async () => {
     const event = createMockEvent({
-      body: JSON.stringify({ name: 'Alex', email: 'alex@example.com', message: '   ', elapsedMs: 5000 }),
+      body: JSON.stringify({
+        name: 'Alex',
+        email: 'alex@example.com',
+        message: '   ',
+        elapsedMs: 5000,
+      }),
     });
     const response = await handler(event);
 
@@ -137,7 +157,12 @@ describe('Contact Form Lambda Handler', () => {
 
   it('should return 400 when message exceeds the length limit', async () => {
     const event = createMockEvent({
-      body: JSON.stringify({ name: 'Alex', email: 'alex@example.com', message: 'a'.repeat(5001), elapsedMs: 5000 }),
+      body: JSON.stringify({
+        name: 'Alex',
+        email: 'alex@example.com',
+        message: 'a'.repeat(5001),
+        elapsedMs: 5000,
+      }),
     });
     const response = await handler(event);
 
@@ -148,7 +173,12 @@ describe('Contact Form Lambda Handler', () => {
 
   it('should return 400 when name exceeds the length limit', async () => {
     const event = createMockEvent({
-      body: JSON.stringify({ name: 'a'.repeat(101), email: 'alex@example.com', message: 'Hello!', elapsedMs: 5000 }),
+      body: JSON.stringify({
+        name: 'a'.repeat(101),
+        email: 'alex@example.com',
+        message: 'Hello!',
+        elapsedMs: 5000,
+      }),
     });
     const response = await handler(event);
 
@@ -173,7 +203,12 @@ describe('Contact Form Lambda Handler', () => {
   });
 
   it('should reject emails with empty domain labels', async () => {
-    for (const email of ['alex@example..com', 'alex@.example.com', 'alex@example.com.', 'alex@example']) {
+    for (const email of [
+      'alex@example..com',
+      'alex@.example.com',
+      'alex@example.com.',
+      'alex@example',
+    ]) {
       const event = createMockEvent({
         body: JSON.stringify({ name: 'Alex', email, message: 'Hello!', elapsedMs: 5000 }),
       });
@@ -185,7 +220,11 @@ describe('Contact Form Lambda Handler', () => {
   });
 
   it('should accept common valid email formats', async () => {
-    for (const email of ['alex@example.com', 'alex.morgan+portfolio@mail.example.co.in', 'a_b-c@sub-domain.example.io']) {
+    for (const email of [
+      'alex@example.com',
+      'alex.morgan+portfolio@mail.example.co.in',
+      'a_b-c@sub-domain.example.io',
+    ]) {
       const event = createMockEvent({
         body: JSON.stringify({ name: 'Alex', email, message: 'Hello!', elapsedMs: 5000 }),
       });
@@ -240,9 +279,11 @@ describe('Contact Form Lambda Handler', () => {
           errorMessage: 'SES Service Unavailable',
           nameLength: 4,
           messageLength: 6,
-        })
+        }),
       );
-      const loggedMeta = errorSpy.mock.calls.find(([tag]) => tag === 'contact: send_failed')?.[1] as Record<string, unknown>;
+      const loggedMeta = errorSpy.mock.calls.find(
+        ([tag]) => tag === 'contact: send_failed',
+      )?.[1] as Record<string, unknown>;
       expect(loggedMeta).not.toHaveProperty('email');
       expect(loggedMeta).not.toHaveProperty('name');
       expect(loggedMeta).not.toHaveProperty('message');

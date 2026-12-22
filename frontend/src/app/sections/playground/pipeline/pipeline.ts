@@ -34,7 +34,7 @@ export class Pipeline implements OnDestroy {
     PIPELINE_STEPS.forEach((step, idx) => {
       const timer = setTimeout(() => {
         this.pipelineProgress.set(step.progress);
-        this.pipelineLogs.update(prev => [...prev, step.log]);
+        this.pipelineLogs.update((prev) => [...prev, step.log]);
 
         // Update stage thresholds
         if (step.progress >= 90) {
@@ -60,7 +60,7 @@ export class Pipeline implements OnDestroy {
   }
 
   private clearPipelineTimers(): void {
-    this.pipelineTimerRefs.forEach(t => clearTimeout(t));
+    this.pipelineTimerRefs.forEach((t) => clearTimeout(t));
     this.pipelineTimerRefs = [];
   }
 }

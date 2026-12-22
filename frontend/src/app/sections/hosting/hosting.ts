@@ -18,5 +18,7 @@ export class Hosting {
    */
   protected readonly selectedHostingNode = signal<HostingNode | null>(null);
   /** The node whose paths and card are highlighted: the hovered one, else the selected one. */
-  protected readonly activeHostingNode = computed(() => this.hoveredHostingNode() ?? this.selectedHostingNode());
+  protected readonly activeHostingNode = computed(
+    () => this.hoveredHostingNode() ?? this.selectedHostingNode(),
+  );
 }

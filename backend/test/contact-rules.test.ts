@@ -78,11 +78,15 @@ describe('validateContactFields', () => {
 
   it('accepts values with surrounding whitespace', () => {
     expect(
-      validateContactFields({ name: '  Alex ', email: ' alex@example.com  ', message: '\nHello!\n' })
+      validateContactFields({
+        name: '  Alex ',
+        email: ' alex@example.com  ',
+        message: '\nHello!\n',
+      }),
     ).toEqual({});
   });
 
-  it.each(['name', 'email', 'message'] as const)('requires %s', field => {
+  it.each(['name', 'email', 'message'] as const)('requires %s', (field) => {
     for (const blank of [undefined, null, '', '   ', 7, {}]) {
       expect(validateContactFields({ ...VALID, [field]: blank })).toEqual({ [field]: 'required' });
     }

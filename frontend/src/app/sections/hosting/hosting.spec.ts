@@ -7,9 +7,16 @@ describe('Hosting', () => {
 
   const nodes = () => Array.from(el.querySelectorAll<SVGGElement>('g.arch-node'));
   const cards = () => Array.from(el.querySelectorAll<HTMLElement>('.hosting-card'));
-  const activePaths = () => Array.from(el.querySelectorAll('.flow-path.active-path')).map(path => path.id);
-  const activeCards = () => cards().filter(card => card.classList.contains('active')).map(card => card.id);
-  const glowing = () => nodes().filter(node => node.classList.contains('active-glow')).map(node => node.getAttribute('aria-label'));
+  const activePaths = () =>
+    Array.from(el.querySelectorAll('.flow-path.active-path')).map((path) => path.id);
+  const activeCards = () =>
+    cards()
+      .filter((card) => card.classList.contains('active'))
+      .map((card) => card.id);
+  const glowing = () =>
+    nodes()
+      .filter((node) => node.classList.contains('active-glow'))
+      .map((node) => node.getAttribute('aria-label'));
 
   async function fire(target: Element, type: string): Promise<void> {
     // focus and blur do not bubble; mouseenter and mouseleave do not either
@@ -98,7 +105,7 @@ describe('Hosting', () => {
       const card = el.querySelector(`#${node.getAttribute('aria-describedby')}`);
       expect(card?.classList.contains('hosting-card')).toBe(true);
     }
-    expect(new Set(nodes().map(node => node.getAttribute('aria-describedby'))).size).toBe(5);
+    expect(new Set(nodes().map((node) => node.getAttribute('aria-describedby'))).size).toBe(5);
   });
 
   it('should name the diagram after the section heading and describe the request flow', () => {
@@ -118,7 +125,7 @@ describe('Hosting', () => {
     const texts = Array.from(el.querySelectorAll('svg.arch-svg text'));
 
     expect(texts.length).toBe(19);
-    expect(texts.every(text => text.getAttribute('aria-hidden') === 'true')).toBe(true);
+    expect(texts.every((text) => text.getAttribute('aria-hidden') === 'true')).toBe(true);
   });
 
   it('should not tell visitors that the diagram needs a mouse', () => {

@@ -18,7 +18,7 @@ export class Calculator {
   protected readonly auroraInstances = signal<number>(4);
 
   protected readonly unoptimizedCost = computed(() => {
-    return (this.ec2Instances() * 144) + (this.s3Storage() * 23) + (this.auroraInstances() * 260);
+    return this.ec2Instances() * 144 + this.s3Storage() * 23 + this.auroraInstances() * 260;
   });
 
   protected readonly optimizedCost = computed(() => {

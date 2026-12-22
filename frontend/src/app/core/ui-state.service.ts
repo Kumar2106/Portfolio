@@ -15,7 +15,7 @@ export class UiStateService {
   }
 
   toggleMobileMenu(): void {
-    this.mobileMenuOpen.update(v => !v);
+    this.mobileMenuOpen.update((v) => !v);
   }
 
   closeMobileMenu(): void {
@@ -34,7 +34,7 @@ export class UiStateService {
       const query = window.matchMedia(DESKTOP_QUERY);
       this.compactLayout.set(!query.matches);
       // Optional call: Safari before 14 has no addEventListener on MediaQueryList
-      query.addEventListener?.('change', event => {
+      query.addEventListener?.('change', (event) => {
         this.compactLayout.set(!event.matches);
         if (event.matches) {
           this.closeMobileMenu();
