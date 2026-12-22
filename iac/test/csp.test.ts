@@ -37,9 +37,12 @@ describe('Content-Security-Policy meta tag', () => {
     expect(directive('connect-src')).toContain(origin);
   });
 
-  it('allows the font stylesheet and font files the page uses', () => {
-    expect(html).toContain('https://fonts.googleapis.com/css2');
-    expect(directive('style-src')).toContain('https://fonts.googleapis.com');
-    expect(directive('font-src')).toContain('https://fonts.gstatic.com');
+  it('serves the fonts from the site itself, with no third-party font origin', () => {
+    expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+    expect(directive('font-src')).toEqual(["'self'"]);
+    expect(directive('style-src')).toEqual(["'self'", "'unsafe-inline'"]);
+    const files = [...read('src/styles.css').matchAll(/url\('\.\.\/(node_modules\/[^']+\.woff2)'\)/g)];
+    expect(files.length).toBe(3);
+    for (const [, file] of files) expect(() => read(file)).not.toThrow();
   });
 });

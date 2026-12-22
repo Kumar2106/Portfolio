@@ -7,7 +7,7 @@
        image or API needs adding here. The sha256 is of the theme script below: a test fails if the
        script changes without it. -->
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self' 'sha256-kfzSDlAFmT+TJt0+hfNdXudOo2YTqSSJdzjvD7/mdo8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://f50b2igl9b.execute-api.ap-south-1.amazonaws.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+        content="default-src 'self'; script-src 'self' 'sha256-kfzSDlAFmT+TJt0+hfNdXudOo2YTqSSJdzjvD7/mdo8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://f50b2igl9b.execute-api.ap-south-1.amazonaws.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Kumar Aditya | Senior Backend & DevOps Engineer</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -47,10 +47,6 @@
        hash, to be recomputed whenever a byte of it changes. -->
   <script>(function(){try{var t;try{t=localStorage.getItem('user-theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';if(t==='light')document.documentElement.classList.add('light-theme')}catch(e){}})()</script>
   <link rel="icon" type="image/png" href="favicon.png">
-  <!-- Google Fonts: Outfit & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Outfit:wght@100..900&display=swap" rel="stylesheet">
 </head>
 <body>
   <app-root></app-root>

@@ -203,7 +203,7 @@ describe('ThemeService', () => {
       expect(inlineScripts.length).toBe(1);
       expect(inlineScripts[0].parentElement?.tagName).toBe('HEAD');
       const sheets = Array.from(doc.querySelectorAll('link[rel="stylesheet"], style'));
-      expect(sheets.length).toBeGreaterThan(0);
+      // The build adds the app stylesheet at the end of <head>; any written here must follow too
       expect(sheets.every(s => s.compareDocumentPosition(inlineScripts[0]) & Node.DOCUMENT_POSITION_PRECEDING)).toBe(true);
     });
 
