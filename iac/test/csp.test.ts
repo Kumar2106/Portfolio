@@ -41,8 +41,8 @@ describe('Content-Security-Policy meta tag', () => {
     expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
     expect(directive('font-src')).toEqual(["'self'"]);
     expect(directive('style-src')).toEqual(["'self'", "'unsafe-inline'"]);
-    const files = [...read('src/styles.css').matchAll(/url\('\.\.\/(node_modules\/[^']+\.woff2)'\)/g)];
-    expect(files.length).toBe(3);
-    for (const [, file] of files) expect(() => read(file)).not.toThrow();
+    // Only tracked sources are read here; the frontend build fails if a font file is missing.
+    const fonts = [...read('src/styles.css').matchAll(/url\('\.\.\/node_modules\/[^']+\.woff2'\)/g)];
+    expect(fonts.length).toBe(3);
   });
 });
