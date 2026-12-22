@@ -112,7 +112,7 @@ The distribution `E2GV3YO0H8G1TK` was made by hand. `lib/live-distribution.ts` m
 
 Prerequisite: `PortfolioOidcStack` deployed with the CloudFront permissions (`PortfolioCdkExecPolicy` v3 or later).
 
-From `iac/`, with the frontend built at the same commit (`cd ../frontend && npm run build`):
+From `iac/`, with the frontend built at the same commit (`cd ../frontend && npm run build && cd ../iac`):
 1. Check the template still matches live. This rewrites the test fixture with today's config; `git diff` must show nothing, and the tests must pass:
    ```bash
    aws cloudfront get-distribution-config --id E2GV3YO0H8G1TK --profile personal > test/fixtures/live-distribution-config.json
@@ -130,7 +130,7 @@ From `iac/`, with the frontend built at the same commit (`cd ../frontend && npm 
    aws cloudformation describe-stack-resource --stack-name PortfolioStack --logical-resource-id PortfolioLiveDistribution --region ap-south-1 --profile personal --query 'StackResourceDetail.[PhysicalResourceId,ResourceStatus]' --output text
    aws cloudformation detect-stack-resource-drift --stack-name PortfolioStack --logical-resource-id PortfolioLiveDistribution --region ap-south-1 --profile personal --query 'StackResourceDrift.StackResourceDriftStatus' --output text
    ```
-   Expect `E2GV3YO0H8G1TK IMPORT_COMPLETE` and `IN_SYNC`.
+   Expect `E2GV3YO0H8G1TK UPDATE_COMPLETE` and `IN_SYNC`. The resource ends as `UPDATE_COMPLETE` (the stack as `IMPORT_COMPLETE`) because CloudFormation applies stack-level tags right after importing. That step gives the distribution a new `ETag` without changing its config, so refresh the fixture (step 1's first command) and commit it.
 5. Merge the PR. Its CI deploy must show no change to the distribution.
 
 After the import, any change to the distribution goes through `lib/live-distribution.ts`, and `test/live-distribution.test.ts` lists it in `INTENDED_CHANGES` until it is live; then refresh the fixture with the command in step 1 and empty `INTENDED_CHANGES` again. Don't edit the distribution in the console: the next deploy would undo it.
