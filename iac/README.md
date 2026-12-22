@@ -13,13 +13,13 @@ The infrastructure provisions a production-grade, highly available, and secure s
    - Server-side encryption: S3-Managed (`AES-256`).
    - Strict SSL enforcement (`aws:SecureTransport: true`).
    - Retained on stack deletion by default; delete-with-stack is opt-in for throwaway dev stacks (`ephemeralBucket`).
-   - **Reuse mode**: when `distributionId`, `bucketName` and `distributionDomainName` are supplied together (via `cdk.json` context or the `DISTRIBUTION_ID` / `BUCKET_NAME` / `DISTRIBUTION_DOMAIN_NAME` environment variables), the stack imports the existing live bucket and distribution instead of creating new ones, and deploys assets without pruning existing objects. Imported resources keep their existing configuration, so verify Block Public Access, TLS-only bucket policy, OAC, HTTPS redirect and TLS 1.2+ on them yourself.
+   - **Reuse mode**: when `distributionId`, `bucketName` and `distributionDomainName` are supplied together (via `cdk.json` context or the `DISTRIBUTION_ID` / `BUCKET_NAME` / `DISTRIBUTION_DOMAIN_NAME` environment variables), the stack imports the existing live bucket and distribution instead of creating new ones, and deploys assets without pruning existing objects. The bucket keeps its existing configuration, so verify Block Public Access and its TLS-only bucket policy yourself. The live distribution is imported into the stack and managed by `lib/live-distribution.ts` (see *Importing the live distribution* below): change it there, not in the console.
    - **Bucket safety**: the production bucket is imported, so deleting the stack never deletes it or its files, and the live bucket's versioning and lifecycle are set outside CDK. Stacks that create their own bucket keep it by default (`RemovalPolicy.RETAIN`), with versioning enabled and 30-day retention of noncurrent versions; pass `-c ephemeralBucket=true` (or `EPHEMERAL_BUCKET=true`) only for throwaway dev stacks.
 2. **CloudFront CDN Distribution**:
    - Origin configured with **Origin Access Control (OAC)** (zero direct public S3 access).
    - HTTPS redirect with TLSv1.2_2021 minimum protocol security.
    - Caching optimized with automatic Brotli and Gzip compression.
-   - **Single Page Application (SPA) Error Responses**: Rewrites 403 & 404 status codes to `/index.html` with HTTP 200, enabling Angular client-side router navigation across deep links.
+   - **Error responses**: a stack that creates its own distribution rewrites 403 and 404 to `/index.html` with HTTP 200. The live distribution (`lib/live-distribution.ts`) currently maps only 403 to `/index.html` with 200; review item #1 replaces this with a real 404 page.
 3. **Automated Deployment (`BucketDeployment`)**:
    - When the frontend production bundle is compiled (`frontend/dist/portfolio-app/browser`), CDK automatically synchronizes the files to S3 and triggers a CloudFront invalidation (`/*`).
 4. **Custom Domain & SSL (Optional)**:
@@ -106,6 +106,34 @@ Rollout order (run from `iac/`, and always pass `--profile personal` to `cdk syn
 
 > [!NOTE]
 > If `PortfolioStack` later creates new resource types, `PortfolioCdkExecPolicy` must be extended in the same PR.
+
+#### Importing the live distribution (review item #1)
+The distribution `E2GV3YO0H8G1TK` was made by hand. `lib/live-distribution.ts` models it field for field, and `cdk import` adopts it into `PortfolioStack` without changing it: no new distribution, no alias or DNS change. Run this **once**, by hand, from the PR branch that adds it, **before** that PR merges. Until it merges, merge nothing else to `main`: a CI deploy of the old template would drop the resource from the stack again (Retain means nothing is deleted, but the import would have to be redone).
+
+Prerequisite: `PortfolioOidcStack` deployed with the CloudFront permissions (`PortfolioCdkExecPolicy` v3 or later).
+
+From `iac/`, with the frontend built at the same commit (`cd ../frontend && npm run build && cd ../iac`):
+1. Check the template still matches live. This rewrites the test fixture with today's config; `git diff` must show nothing, and the tests must pass:
+   ```bash
+   aws cloudfront get-distribution-config --id E2GV3YO0H8G1TK --profile personal > test/fixtures/live-distribution-config.json
+   git diff --exit-code test/fixtures/live-distribution-config.json && npm test
+   ```
+   If the fixture changed, someone edited the distribution since the PR was written: stop, and update `lib/live-distribution.ts` first.
+2. `npx cdk diff PortfolioStack --profile personal`: expect only `[+] AWS::CloudFront::Distribution PortfolioLiveDistribution` (and CDK metadata). It creates and deletes a change set to compute the diff; nothing is applied.
+3. Import:
+   ```bash
+   npx cdk import PortfolioStack --profile personal --resource-mapping scripts/import-mapping.json
+   ```
+   It should import without asking anything. If it lists resources with "pending updates" and asks `Perform import?`, answer **no** and stop: something other than the distribution differs from the deployed stack (usually a frontend build from a different commit). If it ever asks `Finish with a cdk deploy now?`, answer **no**: that would deploy this branch to the live site before merge. If the import fails, CloudFormation rolls it back and the distribution is untouched.
+4. Confirm (both read-only):
+   ```bash
+   aws cloudformation describe-stack-resource --stack-name PortfolioStack --logical-resource-id PortfolioLiveDistribution --region ap-south-1 --profile personal --query 'StackResourceDetail.[PhysicalResourceId,ResourceStatus]' --output text
+   aws cloudformation detect-stack-resource-drift --stack-name PortfolioStack --logical-resource-id PortfolioLiveDistribution --region ap-south-1 --profile personal --query 'StackResourceDrift.StackResourceDriftStatus' --output text
+   ```
+   Expect `E2GV3YO0H8G1TK UPDATE_COMPLETE` and `IN_SYNC`. The resource ends as `UPDATE_COMPLETE` (the stack as `IMPORT_COMPLETE`) because CloudFormation applies stack-level tags right after importing. That step gives the distribution a new `ETag` without changing its config, so refresh the fixture (step 1's first command) and commit it.
+5. Merge the PR. Its CI deploy must show no change to the distribution.
+
+After the import, any change to the distribution goes through `lib/live-distribution.ts`, and `test/live-distribution.test.ts` lists it in `INTENDED_CHANGES` until it is live; then refresh the fixture with the command in step 1 and empty `INTENDED_CHANGES` again. Don't edit the distribution in the console: the next deploy would undo it.
 
 #### CloudFront permissions (review item #1)
 The live distribution is being imported into `PortfolioStack` (see `docs/fixes/01-cloudfront-error-path.md`). `PortfolioCdkExecPolicy` therefore lets CloudFormation:
