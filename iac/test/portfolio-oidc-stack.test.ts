@@ -365,6 +365,144 @@ describe('PortfolioOidcStack', () => {
     });
   });
 
+  describe('CloudFront permissions for the imported distribution', () => {
+    const WEB_ACL =
+      'arn:aws:wafv2:us-east-1:123456789012:global/webacl/CreatedByCloudFront-x/abc';
+    const CERT = 'arn:aws:acm:us-east-1:123456789012:certificate/abc';
+
+    function execStatements(props: Record<string, string> = {}): PolicyStatementJson[] {
+      const s = new PortfolioOidcStack(new cdk.App(), 'CfStack', {
+        siteBucketName: 'kumar-aditya-portfolio',
+        distributionId: 'E2GV3YO0H8G1TK',
+        ...props,
+      });
+      const policies = Template.fromStack(s).findResources('AWS::IAM::ManagedPolicy');
+      const exec = Object.values(policies).find(
+        (res) => res.Properties?.ManagedPolicyName === 'PortfolioCdkExecPolicy'
+      );
+      return (exec!.Properties.PolicyDocument.Statement ?? []) as PolicyStatementJson[];
+    }
+
+    const statements = execStatements({
+      distributionWebAclArn: WEB_ACL,
+      distributionCertificateArn: CERT,
+    });
+    const cloudfrontStatements = statements.filter((stmt) =>
+      toArray(stmt.Action).some((a) => a.startsWith('cloudfront:'))
+    );
+
+    it('lets CloudFormation read and update only the configured distribution', () => {
+      const stmt = statements.find((s) => s.Sid === 'PortfolioDistributionReadUpdate');
+      expect(stmt?.Effect).toBe('Allow');
+      expect(toArray(stmt!.Action).sort()).toEqual([
+        'cloudfront:GetDistribution',
+        'cloudfront:GetDistributionConfig',
+        'cloudfront:ListTagsForResource',
+        'cloudfront:TagResource',
+        'cloudfront:UntagResource',
+        'cloudfront:UpdateDistribution',
+      ]);
+      const resources = toArray(stmt!.Resource ?? []).map(resourceToString);
+      expect(resources).toHaveLength(1);
+      expect(resources[0]).toMatch(/:distribution\/E2GV3YO0H8G1TK$/);
+    });
+
+    it('never allows creating a distribution and denies deleting this one', () => {
+      for (const stmt of statements.filter((s) => s.Effect === 'Allow')) {
+        for (const action of toArray(stmt.Action)) {
+          expect(['cloudfront:createdistribution', 'cloudfront:createdistributionwithtags',
+            'cloudfront:deletedistribution', 'cloudfront:*']).not.toContain(action.toLowerCase());
+        }
+      }
+      const deny = statements.find((s) => s.Sid === 'DenyDeletePortfolioDistribution');
+      expect(deny?.Effect).toBe('Deny');
+      expect(toArray(deny!.Action)).toEqual(['cloudfront:DeleteDistribution']);
+      expect(resourceToString(toArray(deny!.Resource)[0])).toMatch(/:distribution\/E2GV3YO0H8G1TK$/);
+    });
+
+    it('uses a wildcard resource only for CreateResponseHeadersPolicy', () => {
+      for (const stmt of cloudfrontStatements.filter((s) => s.Effect === 'Allow')) {
+        const resources = toArray(stmt.Resource ?? []).map(resourceToString);
+        if (resources.includes('*')) {
+          expect(toArray(stmt.Action)).toEqual(['cloudfront:CreateResponseHeadersPolicy']);
+        }
+        for (const res of resources.filter((r) => r !== '*')) {
+          expect(res).toMatch(/^arn:aws:cloudfront::\$\{AWS::AccountId\}:/);
+        }
+      }
+    });
+
+    it('allows exactly this set of CloudFront actions, each on exactly these resources', () => {
+      // Any new CloudFront grant must be added here on purpose. Catches wildcard actions
+      // (cloudfront:Create*, cloudfront:*Distribution) and wider resources (distribution/*).
+      const expected: Record<string, string[]> = {
+        'cloudfront:GetDistribution': ['distribution/E2GV3YO0H8G1TK'],
+        'cloudfront:GetDistributionConfig': ['distribution/E2GV3YO0H8G1TK'],
+        'cloudfront:UpdateDistribution': ['distribution/E2GV3YO0H8G1TK'],
+        'cloudfront:ListTagsForResource': ['distribution/E2GV3YO0H8G1TK'],
+        'cloudfront:TagResource': ['distribution/E2GV3YO0H8G1TK'],
+        'cloudfront:UntagResource': ['distribution/E2GV3YO0H8G1TK'],
+        'cloudfront:GetVpcOrigin': ['vpcorigin/*'],
+        'cloudfront:GetConnectionGroup': ['connection-group/*'],
+        'cloudfront:CreateResponseHeadersPolicy': ['*'],
+        'cloudfront:GetResponseHeadersPolicy': ['response-headers-policy/*'],
+        'cloudfront:UpdateResponseHeadersPolicy': ['response-headers-policy/*'],
+        'cloudfront:DeleteResponseHeadersPolicy': ['response-headers-policy/*'],
+      };
+      const prefix = 'arn:aws:cloudfront::${AWS::AccountId}:';
+      const granted: Record<string, string[]> = {};
+      for (const stmt of statements.filter((s) => s.Effect === 'Allow')) {
+        const resources = toArray(stmt.Resource ?? [])
+          .map(resourceToString)
+          .map((r) => (r.startsWith(prefix) ? r.slice(prefix.length) : r));
+        for (const action of toArray(stmt.Action)) {
+          if (!action.toLowerCase().startsWith('cloudfront:')) continue;
+          expect(action).not.toContain('*');
+          // Each action may appear in one statement only, with only that statement's resources.
+          expect(granted[action]).toBeUndefined();
+          granted[action] = [...resources].sort();
+        }
+      }
+      expect(granted).toEqual(expected);
+    });
+
+    it('reads the exact web ACL and certificate, and nothing else of WAF or ACM', () => {
+      const waf = statements.find((s) => s.Sid === 'PortfolioDistributionWebAclRead');
+      expect(toArray(waf!.Action)).toEqual(['wafv2:GetWebACL']);
+      expect(toArray(waf!.Resource)).toEqual([WEB_ACL]);
+      const acm = statements.find((s) => s.Sid === 'PortfolioDistributionCertificateRead');
+      expect(toArray(acm!.Action)).toEqual(['acm:DescribeCertificate']);
+      expect(toArray(acm!.Resource)).toEqual([CERT]);
+      const others = statements.filter(
+        (s) => s !== waf && s !== acm &&
+          toArray(s.Action).some((a) => /^(wafv2|waf|acm):/.test(a))
+      );
+      expect(others).toEqual([]);
+    });
+
+    it('leaves the WAF and certificate reads out when their ARNs are not configured', () => {
+      const sids = execStatements().map((s) => s.Sid);
+      expect(sids).not.toContain('PortfolioDistributionWebAclRead');
+      expect(sids).not.toContain('PortfolioDistributionCertificateRead');
+      expect(sids).toContain('PortfolioDistributionReadUpdate');
+    });
+
+    it('keeps CloudFront write actions off the frontend deploy role', () => {
+      const frontend = Object.values(iamPolicies)
+        .filter((res) =>
+          toArray(res.Properties?.Roles ?? []).some(
+            (r: { Ref?: string }) => r.Ref?.startsWith('GitHubActionsFrontendDeployRole')
+          )
+        )
+        .flatMap((res) => res.Properties.PolicyDocument.Statement as PolicyStatementJson[]);
+      for (const stmt of frontend) {
+        for (const action of toArray(stmt.Action)) {
+          expect(action.toLowerCase().startsWith('cloudfront:')).toBe(false);
+        }
+      }
+    });
+  });
+
   describe('Backend CloudWatch alarm and SNS permissions', () => {
     const frontendPolicyStatements: PolicyStatementJson[] = Object.values(iamPolicies)
       .filter((res) =>

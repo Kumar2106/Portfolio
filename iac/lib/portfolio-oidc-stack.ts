@@ -31,6 +31,19 @@ export interface PortfolioOidcStackProps extends cdk.StackProps {
    * Existing CloudFront distribution ID for PortfolioCdkResourceBoundary.
    */
   readonly distributionId?: string;
+
+  /**
+   * ARN of the WAF web ACL attached to the distribution (context: distributionWebAclArn).
+   * When set, PortfolioCdkExecPolicy may read it, so a CloudFormation update that resubmits
+   * the distribution's config can't fail on a WAF read check.
+   */
+  readonly distributionWebAclArn?: string;
+
+  /**
+   * ARN of the ACM certificate on the distribution (context: distributionCertificateArn).
+   * When set, PortfolioCdkExecPolicy may describe it, for the same reason as the web ACL.
+   */
+  readonly distributionCertificateArn?: string;
 }
 
 export class PortfolioOidcStack extends cdk.Stack {
@@ -101,6 +114,35 @@ export class PortfolioOidcStack extends cdk.Stack {
       );
     }
 
+    const distributionArn = `arn:aws:cloudfront::${this.account}:distribution/${distributionId}`;
+    const webAclArn: string | undefined =
+      props?.distributionWebAclArn || this.node.tryGetContext('distributionWebAclArn');
+    const certificateArn: string | undefined =
+      props?.distributionCertificateArn || this.node.tryGetContext('distributionCertificateArn');
+    // Read-only access to the exact web ACL and certificate on the distribution. The docs name no
+    // such check on UpdateDistribution, so this is insurance: a failed update can fail its rollback too.
+    const distributionDependencyReads: iam.PolicyStatement[] = [];
+    if (webAclArn) {
+      distributionDependencyReads.push(
+        new iam.PolicyStatement({
+          sid: 'PortfolioDistributionWebAclRead',
+          effect: iam.Effect.ALLOW,
+          actions: ['wafv2:GetWebACL'],
+          resources: [webAclArn],
+        })
+      );
+    }
+    if (certificateArn) {
+      distributionDependencyReads.push(
+        new iam.PolicyStatement({
+          sid: 'PortfolioDistributionCertificateRead',
+          effect: iam.Effect.ALLOW,
+          actions: ['acm:DescribeCertificate'],
+          resources: [certificateArn],
+        })
+      );
+    }
+
     this.cdkResourceBoundary = new iam.ManagedPolicy(this, 'PortfolioCdkResourceBoundary', {
       managedPolicyName: 'PortfolioCdkResourceBoundary',
       description: 'Permissions boundary capping IAM roles created by PortfolioStack',
@@ -153,9 +195,7 @@ export class PortfolioOidcStack extends cdk.Stack {
             'cloudfront:CreateInvalidation',
             'cloudfront:GetInvalidation',
           ],
-          resources: [
-            `arn:aws:cloudfront::${this.account}:distribution/${distributionId}`,
-          ],
+          resources: [distributionArn],
         }),
       ],
     });
@@ -258,6 +298,63 @@ export class PortfolioOidcStack extends cdk.Stack {
           resources: [
             `arn:aws:ssm:${this.region}:${this.account}:parameter/cdk-bootstrap/portfolio/version`,
           ],
+        }),
+        // The live distribution is imported into PortfolioStack (review item #1), so CloudFormation
+        // reads it (import, drift) and updates it in place. It may update this one distribution
+        // only, and never create or delete one: there is no CreateDistribution grant, and
+        // DeleteDistribution is denied below.
+        new iam.PolicyStatement({
+          sid: 'PortfolioDistributionReadUpdate',
+          effect: iam.Effect.ALLOW,
+          actions: [
+            'cloudfront:GetDistribution',
+            'cloudfront:GetDistributionConfig',
+            'cloudfront:UpdateDistribution',
+            'cloudfront:ListTagsForResource',
+            'cloudfront:TagResource',
+            'cloudfront:UntagResource',
+          ],
+          resources: [distributionArn],
+        }),
+        // Read-only calls the AWS::CloudFront::Distribution update handler lists. This distribution
+        // uses no VPC origins or connection groups, but if the handler makes these calls anyway,
+        // a missing grant would fail the update and then its rollback.
+        new iam.PolicyStatement({
+          sid: 'PortfolioDistributionHandlerVpcOriginRead',
+          effect: iam.Effect.ALLOW,
+          actions: ['cloudfront:GetVpcOrigin'],
+          resources: [`arn:aws:cloudfront::${this.account}:vpcorigin/*`],
+        }),
+        new iam.PolicyStatement({
+          sid: 'PortfolioDistributionHandlerConnectionGroupRead',
+          effect: iam.Effect.ALLOW,
+          actions: ['cloudfront:GetConnectionGroup'],
+          resources: [`arn:aws:cloudfront::${this.account}:connection-group/*`],
+        }),
+        // Security response headers (review item #2): a response headers policy attached to the
+        // distribution. Create takes no resource ARN; the others are scoped to policies of this type.
+        new iam.PolicyStatement({
+          sid: 'PortfolioResponseHeadersPolicyCreate',
+          effect: iam.Effect.ALLOW,
+          actions: ['cloudfront:CreateResponseHeadersPolicy'],
+          resources: ['*'],
+        }),
+        new iam.PolicyStatement({
+          sid: 'PortfolioResponseHeadersPolicyManage',
+          effect: iam.Effect.ALLOW,
+          actions: [
+            'cloudfront:GetResponseHeadersPolicy',
+            'cloudfront:UpdateResponseHeadersPolicy',
+            'cloudfront:DeleteResponseHeadersPolicy',
+          ],
+          resources: [`arn:aws:cloudfront::${this.account}:response-headers-policy/*`],
+        }),
+        ...distributionDependencyReads,
+        new iam.PolicyStatement({
+          sid: 'DenyDeletePortfolioDistribution',
+          effect: iam.Effect.DENY,
+          actions: ['cloudfront:DeleteDistribution'],
+          resources: [distributionArn],
         }),
         new iam.PolicyStatement({
           sid: 'DenyDeletePortfolioRoleBoundary',
