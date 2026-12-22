@@ -13,7 +13,7 @@ const INDEX_HTML = path.join(__dirname, '../../frontend/src/index.html');
 /** CSP hashes of the inline scripts in index.html, so an edit there can't leave them stale. */
 function inlineScriptHashes(): string[] {
   const html = fs.readFileSync(INDEX_HTML, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
-  return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+  return [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(
     ([, body]) => `'sha256-${crypto.createHash('sha256').update(body, 'utf8').digest('base64')}'`
   );
 }

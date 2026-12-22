@@ -24,6 +24,15 @@ describe('Security headers', () => {
     expect(directive('script-src')).toEqual(["'self'", `'sha256-${hash}'`]);
   });
 
+  // Both make the built page carry inline code that no hash covers, so the browser would block it.
+  it('keeps the built page free of inline code the hash does not cover', () => {
+    const angular = JSON.parse(read('angular.json'));
+    const [project] = Object.values<any>(angular.projects);
+    const { optimization } = project.architect.build.configurations.production;
+    expect(optimization.styles.inlineCritical).toBe(false);
+    expect(read('src/index.html')).not.toMatch(/\son[a-z]+\s*=/i);
+  });
+
   it('allows the API the contact form posts to', () => {
     expect(read('src/app/sections/contact/contact.ts')).toContain(`'${CONTACT_API_ORIGIN}/prod/contact'`);
     expect(directive('connect-src')).toContain(CONTACT_API_ORIGIN);
