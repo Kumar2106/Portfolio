@@ -53,7 +53,10 @@ describe('Contact', () => {
   it('should hide every icon from assistive technology in each form state', async () => {
     const fixture = TestBed.createComponent(Contact);
     const el = fixture.nativeElement as HTMLElement;
-    const unhidden = () => Array.from(el.querySelectorAll('svg')).filter(svg => svg.getAttribute('aria-hidden') !== 'true');
+    const unhidden = () =>
+      Array.from(el.querySelectorAll('svg')).filter(
+        (svg) => svg.getAttribute('aria-hidden') !== 'true',
+      );
     const counts: number[] = [];
 
     for (const status of ['idle', 'sending', 'error', 'success'] as const) {

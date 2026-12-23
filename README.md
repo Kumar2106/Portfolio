@@ -10,7 +10,7 @@ A modern, cloud-native developer portfolio application built with **Angular (Sig
 
 ## 📁 Repository Structure
 
-The repository is modularized into three distinct packages:
+The repository is modularized into these packages:
 
 ```
 Portfolio/
@@ -30,6 +30,7 @@ Portfolio/
 │   ├── lib/                # Infrastructure stack (S3, CloudFront OAC, Route53, SPA routing)
 │   ├── cdk.json            # CDK configuration & context
 │   └── package.json        # CDK dependencies & scripts
+├── e2e/                    # Playwright smoke test of the built and the published site
 ├── .github/workflows/      # Automated CI/CD deployment pipelines
 └── README.md
 ```
@@ -56,7 +57,7 @@ Portfolio/
 ## 🛠️ Tech Stack
 
 * **Frontend:** Angular 22, TypeScript, Reactive Signals, CSS3 Custom Properties
-* **Backend:** AWS SAM (Serverless Application Model), AWS Lambda (Node.js 22 / ARM64), Amazon API Gateway, Amazon SES
+* **Backend:** AWS SAM (Serverless Application Model), AWS Lambda (Node.js 24 / ARM64), Amazon API Gateway, Amazon SES
 * **Infrastructure as Code (IaC):** AWS CDK v2 (TypeScript), CloudFormation
 * **AWS Services:** Amazon S3 (Private), CloudFront CDN (Origin Access Control), Route 53, ACM (SSL/TLS), Lambda, API Gateway, SES
 * **Testing:** Vitest, Angular TestBed
@@ -67,7 +68,7 @@ Portfolio/
 ## 🚀 Getting Started
 
 ### Prerequisites
-* Node.js `^22.22.3` or `^24.15.0` (required by Angular 22)
+* Node.js `^24.15.0` (the version CI and the Lambda use)
 * npm `^10.0.0` or higher
 * AWS CLI configured (`aws configure` or SSO)
 
@@ -86,6 +87,10 @@ npm start
 
 # Run unit tests
 npm test
+
+# Lint and formatting (CI runs both; `npm run format` rewrites files)
+npm run lint
+npm run format:check
 
 # Build production bundle
 npm run build
@@ -117,18 +122,9 @@ npm run synth
 
 # Preview infrastructure changes
 npm run diff
-
-# Deploy stack to AWS (ensure frontend is built first: cd ../frontend && npm run build)
-npm run deploy
-
-# Or deploy with custom domain and certificate
-npx cdk deploy -c domainName="aditya.weinventify.com" \
-               -c certificateArn="arn:aws:acm:us-east-1:123456789012:certificate/..." \
-               -c hostedZoneId="Z1234567890ABC"
 ```
 
-> [!TIP]
-> Use `./deploy-aws.sh` from the repository root to automatically build the frontend and deploy the CDK stack in a single step.
+Deploys run in CI. To deploy by hand, follow [Part 1 of the deployment guide](deployment_guide.md#part-1-deploy-from-your-machine).
 
 For more details, see the [IaC Documentation](iac/README.md).
 
@@ -146,6 +142,10 @@ npm install
 
 # Run unit tests
 npm test
+
+# Lint and formatting (CI runs both; `npm run format` rewrites files)
+npm run lint
+npm run format:check
 
 # Build TypeScript to dist/
 npm run build
@@ -171,12 +171,13 @@ The portfolio services are deployed to AWS via GitHub Actions using **AWS OpenID
 Each pipeline runs its test/validate job on pull requests to `main` that match its path filters; the deploy job runs only on pushes to `main` (or `workflow_dispatch`). Third-party actions are pinned to commit SHAs and kept current by Dependabot (`.github/dependabot.yml`).
 
 ### 1. Frontend & Hosting Pipeline (`.github/workflows/deploy.yml`)
-- **Trigger**: Changes to `frontend/**`, `iac/**`, or `.github/workflows/deploy.yml`.
+- **Trigger**: Changes to `frontend/**`, `iac/**`, `e2e/**`, `backend/src/contact-rules.ts`, or `.github/workflows/deploy.yml`.
 - **Process**:
   1. Runs the Angular unit tests and compiles the production bundle (`frontend/dist/portfolio-app/browser`), shared with the deploy job as a build artifact.
-  2. Builds the CDK app and runs `cdk synth`.
+  2. Smoke tests the build in a browser (`e2e/`), then builds the CDK app and runs `cdk synth`.
   3. Assumes the frontend OIDC role (`AWS_FRONTEND_ROLE_ARN`).
   4. Runs `cdk deploy PortfolioStack`, whose `BucketDeployment` uploads the assets to the private S3 bucket and invalidates the CloudFront cache (`/*`).
+  5. Runs the same smoke test against the published site. The contact API is faked, so no email is sent. To run it locally, after building the frontend: `cd e2e && npm ci && PW_CHANNEL=chrome npm test`.
 
 ### 2. Backend Serverless API Pipeline (`.github/workflows/deploy-backend.yml`)
 - **Trigger**: Changes to `backend/**` or `.github/workflows/deploy-backend.yml` (or `workflow_dispatch` with a stage input).

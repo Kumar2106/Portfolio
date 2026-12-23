@@ -37,7 +37,9 @@ describe('Header', () => {
     try {
       const fixture = TestBed.createComponent(Header);
       await fixture.whenStable();
-      const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.theme-toggle');
+      const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        '.theme-toggle',
+      );
       expect(button).not.toBeNull();
       expect(root.classList.contains('light-theme')).toBe(false);
 
@@ -69,7 +71,7 @@ describe('Header', () => {
 
     afterEach(() => {
       vi.unstubAllGlobals();
-      document.querySelectorAll('app-header, [ng-version]').forEach(node => node.remove());
+      document.querySelectorAll('app-header, [ng-version]').forEach((node) => node.remove());
     });
 
     it('should tie the button to the nav it opens and report the open state', async () => {
@@ -145,7 +147,7 @@ describe('Header', () => {
       await fixture.whenStable();
 
       const link = nav.querySelector<HTMLAnchorElement>('a')!;
-      link.addEventListener('click', event => event.preventDefault());
+      link.addEventListener('click', (event) => event.preventDefault());
       link.click();
       await fixture.whenStable();
 
@@ -179,11 +181,11 @@ describe('Header', () => {
       const icons = () => Array.from(el.querySelectorAll('button svg'));
 
       expect(icons().length).toBe(2);
-      expect(icons().every(svg => svg.getAttribute('aria-hidden') === 'true')).toBe(true);
+      expect(icons().every((svg) => svg.getAttribute('aria-hidden') === 'true')).toBe(true);
 
       toggle.click();
       await fixture.whenStable();
-      expect(icons().every(svg => svg.getAttribute('aria-hidden') === 'true')).toBe(true);
+      expect(icons().every((svg) => svg.getAttribute('aria-hidden') === 'true')).toBe(true);
     });
   });
 });

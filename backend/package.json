@@ -9,15 +9,22 @@
     "test": "vitest run",
     "sam:build": "sam build",
     "sam:deploy": "sam deploy",
-    "sam:local": "sam local start-api --port 3000"
+    "sam:local": "sam local start-api --port 3000",
+    "lint": "eslint .",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" eslint.config.mjs",
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" eslint.config.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-ses": "^3.758.0"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@types/aws-lambda": "^8.10.147",
-    "@types/node": "^22.13.9",
+    "@types/node": "^24.19.5",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
     "typescript": "^5.7.3",
+    "typescript-eslint": "8.77.0",
     "vitest": "^5.0.3"
   }
 }

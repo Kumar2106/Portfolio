@@ -18,7 +18,8 @@ function stubSystemTheme(initial: 'light' | 'dark'): { change(next: 'light' | 'd
   const listeners = new Set<(event: { matches: boolean }) => void>();
   const query = {
     matches: initial === 'light',
-    addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => void listeners.add(listener),
+    addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) =>
+      void listeners.add(listener),
   };
   vi.stubGlobal('matchMedia', (media: string) => {
     expect(media).toBe('(prefers-color-scheme: light)');
@@ -27,7 +28,7 @@ function stubSystemTheme(initial: 'light' | 'dark'): { change(next: 'light' | 'd
   return {
     change(next) {
       query.matches = next === 'light';
-      listeners.forEach(listener => listener({ matches: query.matches }));
+      listeners.forEach((listener) => listener({ matches: query.matches }));
     },
   };
 }
@@ -196,7 +197,9 @@ describe('ThemeService', () => {
   describe('pre-paint script in index.html', () => {
     const doc = new DOMParser().parseFromString(indexHtml as string, 'text/html');
     // Executable ones: a JSON-LD block is data the browser never runs.
-    const inlineScripts = Array.from(doc.querySelectorAll('script:not([src]):not([type="application/ld+json"])'));
+    const inlineScripts = Array.from(
+      doc.querySelectorAll('script:not([src]):not([type="application/ld+json"])'),
+    );
     const script = inlineScripts[0]?.textContent ?? '';
 
     it('should be the only inline script and sit in <head> above every stylesheet', () => {
@@ -204,7 +207,11 @@ describe('ThemeService', () => {
       expect(inlineScripts[0].parentElement?.tagName).toBe('HEAD');
       const sheets = Array.from(doc.querySelectorAll('link[rel="stylesheet"], style'));
       // The build adds the app stylesheet at the end of <head>; any written here must follow too
-      expect(sheets.every(s => s.compareDocumentPosition(inlineScripts[0]) & Node.DOCUMENT_POSITION_PRECEDING)).toBe(true);
+      expect(
+        sheets.every(
+          (s) => s.compareDocumentPosition(inlineScripts[0]) & Node.DOCUMENT_POSITION_PRECEDING,
+        ),
+      ).toBe(true);
     });
 
     it.each([
@@ -219,14 +226,25 @@ describe('ThemeService', () => {
       { saved: undefined, os: 'throws' },
     ])('should pick the same theme as the service (saved: $saved, OS: $os)', ({ saved, os }) => {
       if (saved === 'blocked') {
-        vi.stubGlobal('localStorage', { getItem: () => { throw new Error('blocked'); } });
+        vi.stubGlobal('localStorage', {
+          getItem: () => {
+            throw new Error('blocked');
+          },
+        });
       } else {
         stubStorage(saved ? { 'user-theme': saved } : {});
       }
       if (os === 'light' || os === 'dark') {
         stubSystemTheme(os);
       } else {
-        vi.stubGlobal('matchMedia', os === 'throws' ? () => { throw new Error('x'); } : undefined);
+        vi.stubGlobal(
+          'matchMedia',
+          os === 'throws'
+            ? () => {
+                throw new Error('x');
+              }
+            : undefined,
+        );
       }
       expect(script.length).toBeGreaterThan(0);
       expect(() => new Function(script)()).not.toThrow();

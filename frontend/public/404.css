@@ -19,7 +19,9 @@
   }
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -62,7 +64,9 @@ main > p:not(.code) {
   text-decoration: none;
 }
 
-.home:hover { filter: brightness(1.1); }
+.home:hover {
+  filter: brightness(1.1);
+}
 
 .home:focus-visible {
   outline: 2px solid var(--accent);

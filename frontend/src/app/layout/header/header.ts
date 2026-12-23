@@ -20,7 +20,9 @@ export class Header {
    * The closed drawer is inert on mobile. visibility: hidden alone only applies once the fade-out ends,
    * and until then its links could still take focus. On desktop the nav is always shown, never inert.
    */
-  protected readonly navInert = computed(() => this.uiState.compactLayout() && !this.mobileMenuOpen());
+  protected readonly navInert = computed(
+    () => this.uiState.compactLayout() && !this.mobileMenuOpen(),
+  );
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
   protected toggleTheme(): void {

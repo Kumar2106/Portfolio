@@ -22,13 +22,17 @@ describe('Architecture', () => {
     expect(el.querySelector('.arch-diagram-wrapper')?.getAttribute('aria-label')).toBeTruthy();
     const drawnNodes = Array.from(svg.querySelectorAll('g.arch-node'));
     expect(drawnNodes.length).toBe(6);
-    expect(drawnNodes.every(node => node.getAttribute('aria-hidden') === 'true')).toBe(true);
+    expect(drawnNodes.every((node) => node.getAttribute('aria-hidden') === 'true')).toBe(true);
   });
 
   it('should describe every node of the diagram in visible text', async () => {
     const el = await render();
-    const tooltips = Array.from(el.querySelectorAll('svg.arch-svg title')).map(title => title.textContent ?? '');
-    const cardText = Array.from(el.querySelectorAll('.arch-card')).map(card => card.textContent ?? '').join(' ');
+    const tooltips = Array.from(el.querySelectorAll('svg.arch-svg title')).map(
+      (title) => title.textContent ?? '',
+    );
+    const cardText = Array.from(el.querySelectorAll('.arch-card'))
+      .map((card) => card.textContent ?? '')
+      .join(' ');
 
     expect(el.querySelectorAll('.arch-card').length).toBe(6);
     for (const name of ['Route 53', 'Load Balancer', 'Spring Boot', 'Kafka', 'Aurora', 'Iceberg']) {

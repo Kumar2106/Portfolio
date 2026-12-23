@@ -51,7 +51,7 @@ export class ThemeService {
       const query = window.matchMedia(LIGHT_SCHEME_QUERY);
       this.theme.set(query.matches ? 'light' : 'dark');
       // Optional call: Safari before 14 has no addEventListener on MediaQueryList
-      query.addEventListener?.('change', event => {
+      query.addEventListener?.('change', (event) => {
         if (!this.hasExplicitChoice) {
           this.theme.set(event.matches ? 'light' : 'dark');
         }
@@ -63,7 +63,11 @@ export class ThemeService {
 
   private readSavedTheme(): string | null {
     try {
-      if (typeof window !== 'undefined' && window.localStorage && typeof window.localStorage.getItem === 'function') {
+      if (
+        typeof window !== 'undefined' &&
+        window.localStorage &&
+        typeof window.localStorage.getItem === 'function'
+      ) {
         return window.localStorage.getItem(THEME_STORAGE_KEY);
       }
     } catch {
@@ -74,7 +78,11 @@ export class ThemeService {
 
   private saveTheme(theme: Theme): void {
     try {
-      if (typeof window !== 'undefined' && window.localStorage && typeof window.localStorage.setItem === 'function') {
+      if (
+        typeof window !== 'undefined' &&
+        window.localStorage &&
+        typeof window.localStorage.setItem === 'function'
+      ) {
         window.localStorage.setItem(THEME_STORAGE_KEY, theme);
       }
     } catch {
