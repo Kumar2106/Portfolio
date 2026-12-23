@@ -24,6 +24,7 @@ The infrastructure provisions a production-grade, highly available, and secure s
    - **Still managed by hand**: the site bucket and its policy, the WAF web ACL, the Route 53 records and the ACM certificate.
 3. **Automated Deployment (`BucketDeployment`)**:
    - When the frontend production bundle is compiled (`frontend/dist/portfolio-app/browser`), CDK automatically synchronizes the files to S3 and triggers a CloudFront invalidation (`/*`).
+   - Content-hashed build files are uploaded with `Cache-Control: public, max-age=31536000, immutable`; everything else (`index.html`, `404.html`, `robots.txt`, `sitemap.xml`, ...) with `no-cache`. A file in `frontend/public` must not be named like a hashed one (`name-XXXXXXXX.js`/`.css`, or anything like that under `media/`).
 4. **Custom Domain & SSL (Optional)**:
    - Route 53 A and AAAA alias records.
    - AWS Certificate Manager (ACM) SSL/TLS certificate in `us-east-1`.

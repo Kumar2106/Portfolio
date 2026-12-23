@@ -14,6 +14,14 @@ import {
 import { Construct } from 'constructs';
 import { LIVE, LiveDistribution } from './live-distribution';
 
+/**
+ * Build output whose file name carries a content hash (Angular's `outputHashing: all`), as
+ * `aws s3 sync` filter patterns. A changed file gets a new name, so these can be cached for good.
+ * Anything that doesn't match, including every file copied from frontend/public, is revalidated.
+ */
+const HASH = '-' + '[A-Z0-9]'.repeat(8);
+export const HASHED_ASSET_PATTERNS = [`*${HASH}.js`, `*${HASH}.css`, `media/*${HASH}.*`];
+
 export interface PortfolioStackProps extends cdk.StackProps {
   /** Optional custom domain name (e.g. aditya.weinventify.com) */
   readonly domainName?: string;
@@ -182,15 +190,33 @@ export class PortfolioStack extends cdk.Stack {
     // 5. Automated S3 Asset Deployment (if frontend production bundle is built)
     const frontendDistPath = path.join(__dirname, '../../frontend/dist/portfolio-app/browser');
     if (fs.existsSync(frontendDistPath)) {
-      new s3deploy.BucketDeployment(this, 'DeployFrontendAssets', {
+      // Two deployments, one per Cache-Control value. Their filters are exact opposites, and
+      // `sync --delete` honours filters, so pruning in one never deletes the other's files.
+      const shared = {
         sources: [s3deploy.Source.asset(frontendDistPath)],
         destinationBucket: this.bucket,
-        distribution: this.distribution,
-        distributionPaths: ['/*'],
         // Deleting the stack must never delete the site's files
         retainOnDelete: true,
         prune: !props?.existingBucketName,
+      };
+
+      const hashedAssets = new s3deploy.BucketDeployment(this, 'DeployHashedAssets', {
+        ...shared,
+        exclude: ['*'],
+        include: HASHED_ASSET_PATTERNS,
+        cacheControl: [s3deploy.CacheControl.fromString('public, max-age=31536000, immutable')],
       });
+
+      // index.html and the other unhashed files. Keeps the original construct id.
+      const pages = new s3deploy.BucketDeployment(this, 'DeployFrontendAssets', {
+        ...shared,
+        exclude: HASHED_ASSET_PATTERNS,
+        cacheControl: [s3deploy.CacheControl.noCache()],
+        distribution: this.distribution,
+        distributionPaths: ['/*'],
+      });
+      // The new index.html must not go live before the files it points to
+      pages.node.addDependency(hashedAssets);
     }
 
     // 6. CloudFormation Stack Outputs
