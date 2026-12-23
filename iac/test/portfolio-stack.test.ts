@@ -3,7 +3,8 @@ import { Template } from 'aws-cdk-lib/assertions';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { PortfolioStack } from '../lib/portfolio-stack.ts';
+import { PortfolioOidcStack } from '../lib/portfolio-oidc-stack.ts';
+import { HASHED_ASSET_PATTERNS, PortfolioStack } from '../lib/portfolio-stack.ts';
 
 describe('PortfolioStack', () => {
   const app = new cdk.App();
@@ -136,6 +137,21 @@ function isSynced(key: string, exclude: string[] = [], include: string[] = []): 
   return include.some(matches) || !exclude.some(matches);
 }
 
+const distPath = path.join(__dirname, '../../frontend/dist/portfolio-app/browser');
+
+function filesUnder(dir: string): string[] {
+  return (fs.readdirSync(dir, { recursive: true }) as string[])
+    .filter((key) => fs.statSync(path.join(dir, key)).isFile())
+    .map((key) => key.split(path.sep).join('/'));
+}
+
+// Copied into the build under the same name, so none of them may be cached for a year
+it('has no file in frontend/public that is named like a hashed one', () => {
+  const publicFiles = filesUnder(path.join(__dirname, '../../frontend/public'));
+  expect(publicFiles.length).toBeGreaterThan(0);
+  expect(publicFiles.filter((key) => isSynced(key, ['*'], HASHED_ASSET_PATTERNS))).toEqual([]);
+});
+
 describe.each([
   [
     'reused bucket',
@@ -148,6 +164,14 @@ describe.each([
   ],
   ['new bucket', true, {}],
 ])('Cache-Control of deployed files (%s)', (_name, prune, stackProps) => {
+  // Without a build the stack uploads nothing, so say so instead of failing while collecting
+  if (!fs.existsSync(distPath)) {
+    it('needs a frontend build', () => {
+      expect.fail('Build the frontend first: cd frontend && npm run build');
+    });
+    return;
+  }
+
   const stack = new PortfolioStack(new cdk.App(), 'PortfolioCacheStack', {
     ...stackProps,
     synthesizer: new cdk.DefaultStackSynthesizer({ qualifier: 'portfolio' }),
@@ -166,10 +190,7 @@ describe.each([
   const hashed = byCacheControl('public, max-age=31536000, immutable');
   const pages = byCacheControl('no-cache');
 
-  const dist = path.join(__dirname, '../../frontend/dist/portfolio-app/browser');
-  const built = (fs.readdirSync(dist, { recursive: true }) as string[])
-    .filter((key) => fs.statSync(path.join(dist, key)).isFile())
-    .map((key) => key.split(path.sep).join('/'));
+  const built = filesUnder(distPath);
 
   const scopeOf = (key: string) =>
     [hashed, pages].filter((d) => isSynced(key, d.props.Exclude, d.props.Include));
@@ -205,6 +226,41 @@ describe.each([
     }
     for (const { props } of [hashed, pages]) {
       expect(props.Prune).toBe(prune);
+    }
+  });
+
+  it('only creates layers that PortfolioCdkExecPolicy may publish', () => {
+    const oidc = Template.fromStack(
+      new PortfolioOidcStack(new cdk.App(), 'PortfolioLayerOidcStack', {
+        siteBucketName: 'kumar-aditya-portfolio',
+        distributionId: 'E2GV3YO0H8G1TK',
+      })
+    );
+    const policy = Object.values(oidc.findResources('AWS::IAM::ManagedPolicy')).find(
+      (p) => p.Properties.ManagedPolicyName === 'PortfolioCdkExecPolicy'
+    );
+    const statement = policy!.Properties.PolicyDocument.Statement.find(
+      (s: { Sid?: string }) => s.Sid === 'PortfolioStackLambdaLayerManagement'
+    );
+    expect(statement.Effect).toBe('Allow');
+    expect(statement.Action).toEqual(
+      expect.arrayContaining([
+        'lambda:PublishLayerVersion',
+        'lambda:GetLayerVersion',
+        'lambda:DeleteLayerVersion',
+      ])
+    );
+    const allowed = JSON.stringify(statement.Resource);
+
+    // CloudFormation names each layer after its logical id
+    const layers = Object.keys(
+      Template.fromStack(stack).findResources('AWS::Lambda::LayerVersion')
+    );
+    expect(layers).toHaveLength(2);
+    for (const logicalId of layers) {
+      const prefix = logicalId.replace(/AwsCliLayer[0-9A-F]{8}$/, 'AwsCliLayer');
+      expect(allowed).toContain(`:layer:${prefix}*"`);
+      expect(allowed).toContain(`:layer:${prefix}*:*"`);
     }
   });
 

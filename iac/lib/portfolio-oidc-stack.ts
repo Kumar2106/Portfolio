@@ -278,10 +278,11 @@ export class PortfolioOidcStack extends cdk.Stack {
             'lambda:DeleteLayerVersion',
             'lambda:GetLayerVersion',
           ],
-          resources: [
-            `arn:aws:lambda:*:${this.account}:layer:DeployFrontendAssetsAwsCliLayer*`,
-            `arn:aws:lambda:*:${this.account}:layer:DeployFrontendAssetsAwsCliLayer*:*`,
-          ],
+          // One layer per BucketDeployment in PortfolioStack, named after its construct id
+          resources: ['DeployFrontendAssets', 'DeployHashedAssets'].flatMap((id) => [
+            `arn:aws:lambda:*:${this.account}:layer:${id}AwsCliLayer*`,
+            `arn:aws:lambda:*:${this.account}:layer:${id}AwsCliLayer*:*`,
+          ]),
         }),
         new iam.PolicyStatement({
           sid: 'PortfolioStackAssetsRead',
