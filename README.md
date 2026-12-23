@@ -122,18 +122,9 @@ npm run synth
 
 # Preview infrastructure changes
 npm run diff
-
-# Deploy stack to AWS (ensure frontend is built first: cd ../frontend && npm run build)
-npm run deploy
-
-# Or deploy with custom domain and certificate
-npx cdk deploy -c domainName="aditya.weinventify.com" \
-               -c certificateArn="arn:aws:acm:us-east-1:123456789012:certificate/..." \
-               -c hostedZoneId="Z1234567890ABC"
 ```
 
-> [!TIP]
-> Use `./deploy-aws.sh` from the repository root to automatically build the frontend and deploy the CDK stack in a single step.
+Deploys run in CI. To deploy by hand, follow [Part 1 of the deployment guide](deployment_guide.md#part-1-deploy-from-your-machine).
 
 For more details, see the [IaC Documentation](iac/README.md).
 
