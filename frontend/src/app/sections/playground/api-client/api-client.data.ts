@@ -8,7 +8,10 @@ export const API_RESPONSES: Record<ApiEndpoint, object> = {
       name: 'Kumar Aditya',
       experience: '4+ Years',
       role: 'Senior Java & Spring Boot Engineer',
-      certifications: ['AWS Certified Solutions Architect - Associate'],
+      certifications: [
+        'AWS Certified Data Engineer - Associate',
+        'AWS Certified Solutions Architect - Associate',
+      ],
       interests: ['Backend Scaling', 'DevOps', 'Data Lakehouse Pipelines'],
     },
   },
