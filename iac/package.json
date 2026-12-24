@@ -14,7 +14,7 @@
     "diff": "cdk diff"
   },
   "devDependencies": {
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "aws-cdk": "^2.1144.0",
     "ts-node": "^10.9.2",
     "typescript": "~5.7.3",
