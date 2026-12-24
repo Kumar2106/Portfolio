@@ -1,0 +1,468 @@
+diff --git a/frontend/src/app/app.html b/frontend/src/app/app.html
+index f153c3f..3331b3c 100644
+--- a/frontend/src/app/app.html
++++ b/frontend/src/app/app.html
+@@ -1,6 +1,7 @@
+ <app-header />
+ 
+-<main>
++<!-- The open mobile menu covers the page: keep focus and screen readers out of what is behind it. -->
++<main [attr.inert]="menuOpen() ? '' : null">
+   <app-hero />
+   <app-about />
+   <app-tech />
+@@ -11,4 +12,4 @@
+   <app-contact />
+ </main>
+ 
+-<app-footer />
++<app-footer [attr.inert]="menuOpen() ? '' : null" />
+diff --git a/frontend/src/app/app.spec.ts b/frontend/src/app/app.spec.ts
+index 17e9fd8..85e4cc0 100644
+--- a/frontend/src/app/app.spec.ts
++++ b/frontend/src/app/app.spec.ts
+@@ -73,4 +73,25 @@ describe('App', () => {
+     await fixture.whenStable();
+     expect(document.body.classList.contains('modal-active')).toBe(false);
+   });
++
++  it('should make the page behind the open mobile menu inert, and only while it is open', async () => {
++    const fixture = TestBed.createComponent(App);
++    const uiState = TestBed.inject(UiStateService);
++    await fixture.whenStable();
++    const compiled = fixture.nativeElement as HTMLElement;
++    const covered = [compiled.querySelector('main')!, compiled.querySelector('app-footer')!];
++    const header = compiled.querySelector('app-header')!;
++
++    expect(covered.map(el => el.hasAttribute('inert'))).toEqual([false, false]);
++
++    uiState.toggleMobileMenu();
++    await fixture.whenStable();
++    expect(covered.map(el => el.hasAttribute('inert'))).toEqual([true, true]);
++    expect(header.hasAttribute('inert')).toBe(false);
++    expect(header.closest('[inert]')).toBeNull();
++
++    uiState.closeMobileMenu();
++    await fixture.whenStable();
++    expect(covered.map(el => el.hasAttribute('inert'))).toEqual([false, false]);
++  });
+ });
+diff --git a/frontend/src/app/app.ts b/frontend/src/app/app.ts
+index 0da58ee..8c7ec51 100644
+--- a/frontend/src/app/app.ts
++++ b/frontend/src/app/app.ts
+@@ -33,6 +33,8 @@ export class App {
+   private readonly document = inject(DOCUMENT);
+   private readonly uiState = inject(UiStateService);
+ 
++  protected readonly menuOpen = this.uiState.mobileMenuOpen;
++
+   constructor() {
+     // Lock page scroll while the mobile menu is open
+     effect(() => {
+diff --git a/frontend/src/app/core/ui-state.service.spec.ts b/frontend/src/app/core/ui-state.service.spec.ts
+new file mode 100644
+index 0000000..d83ee84
+--- /dev/null
++++ b/frontend/src/app/core/ui-state.service.spec.ts
+@@ -0,0 +1,86 @@
++import { TestBed } from '@angular/core/testing';
++import { UiStateService } from './ui-state.service';
++
++/** jsdom has no matchMedia. Installs one and returns a way to report a width change. */
++function stubMatchMedia(options: { withListener?: boolean } = {}) {
++  const listeners: Array<(event: { matches: boolean }) => void> = [];
++  const queries: string[] = [];
++  vi.stubGlobal('matchMedia', (media: string) => {
++    queries.push(media);
++    return options.withListener === false
++      ? { matches: false, media }
++      : {
++          matches: false,
++          media,
++          addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => listeners.push(listener),
++        };
++  });
++  return {
++    queries,
++    change: (matches: boolean) => listeners.forEach(listener => listener({ matches })),
++  };
++}
++
++describe('UiStateService', () => {
++  afterEach(() => {
++    vi.unstubAllGlobals();
++  });
++
++  it('should toggle and close the mobile menu', () => {
++    const service = TestBed.inject(UiStateService);
++    expect(service.mobileMenuOpen()).toBe(false);
++
++    service.toggleMobileMenu();
++    expect(service.mobileMenuOpen()).toBe(true);
++
++    service.closeMobileMenu();
++    expect(service.mobileMenuOpen()).toBe(false);
++  });
++
++  it('should close the menu when the viewport grows past the mobile breakpoint', () => {
++    const media = stubMatchMedia();
++    const service = TestBed.inject(UiStateService);
++    expect(media.queries).toEqual(['(min-width: 769px)']);
++
++    service.toggleMobileMenu();
++    media.change(true);
++
++    expect(service.mobileMenuOpen()).toBe(false);
++  });
++
++  it('should keep the menu open when the viewport shrinks back to mobile', () => {
++    const media = stubMatchMedia();
++    const service = TestBed.inject(UiStateService);
++
++    service.toggleMobileMenu();
++    media.change(false);
++
++    expect(service.mobileMenuOpen()).toBe(true);
++  });
++
++  it('should work when matchMedia is missing', () => {
++    vi.stubGlobal('matchMedia', undefined);
++    const service = TestBed.inject(UiStateService);
++
++    service.toggleMobileMenu();
++    expect(service.mobileMenuOpen()).toBe(true);
++  });
++
++  it('should work when the media query list cannot be listened to', () => {
++    stubMatchMedia({ withListener: false });
++    const service = TestBed.inject(UiStateService);
++
++    service.toggleMobileMenu();
++    expect(service.mobileMenuOpen()).toBe(true);
++  });
++
++  it('should work when matchMedia throws', () => {
++    vi.stubGlobal('matchMedia', () => {
++      throw new Error('blocked');
++    });
++    const service = TestBed.inject(UiStateService);
++
++    service.toggleMobileMenu();
++    expect(service.mobileMenuOpen()).toBe(true);
++  });
++});
+diff --git a/frontend/src/app/core/ui-state.service.ts b/frontend/src/app/core/ui-state.service.ts
+index 2fd4ebd..f39efda 100644
+--- a/frontend/src/app/core/ui-state.service.ts
++++ b/frontend/src/app/core/ui-state.service.ts
+@@ -1,10 +1,17 @@
+ import { Injectable, signal } from '@angular/core';
+ 
++/** The mobile menu exists up to 768px wide (header.css); from this width up its toggle is hidden. */
++const DESKTOP_QUERY = '(min-width: 769px)';
++
+ /** UI state shared between the header and the page-level scroll lock. */
+ @Injectable({ providedIn: 'root' })
+ export class UiStateService {
+   readonly mobileMenuOpen = signal<boolean>(false);
+ 
++  constructor() {
++    this.closeMenuOnDesktopWidth();
++  }
++
+   toggleMobileMenu(): void {
+     this.mobileMenuOpen.update(v => !v);
+   }
+@@ -12,4 +19,24 @@ export class UiStateService {
+   closeMobileMenu(): void {
+     this.mobileMenuOpen.set(false);
+   }
++
++  /**
++   * Rotating a phone or widening the window hides the menu button. Close the menu then, or the page
++   * stays scroll-locked and inert with no control left to close it.
++   */
++  private closeMenuOnDesktopWidth(): void {
++    try {
++      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
++        return;
++      }
++      // Optional call: Safari before 14 has no addEventListener on MediaQueryList
++      window.matchMedia(DESKTOP_QUERY).addEventListener?.('change', event => {
++        if (event.matches) {
++          this.closeMobileMenu();
++        }
++      });
++    } catch {
++      // matchMedia can throw (old browsers, tests); the menu then only closes from its button
++    }
++  }
+ }
+diff --git a/frontend/src/app/layout/header/header.css b/frontend/src/app/layout/header/header.css
+index e77ce13..fb15f69 100644
+--- a/frontend/src/app/layout/header/header.css
++++ b/frontend/src/app/layout/header/header.css
+@@ -101,6 +101,8 @@ header nav ul a:hover {
+   .mobile-menu-toggle {
+     display: flex;
+     z-index: 101;
++    /* It comes before the nav in the DOM (focus order); keep it to the right of the theme button. */
++    order: 1;
+   }
+ 
+   header nav {
+@@ -109,29 +111,32 @@ header nav ul a:hover {
+     left: 0;
+     width: 100%;
+     height: calc(100vh - 68px);
+-    background: rgba(7, 10, 19, 0.98);
++    height: calc(100dvh - 68px);
++    /* On a short screen (a phone in landscape) the links are taller than the menu: let it scroll. */
++    overflow-y: auto;
++    background: var(--bg-primary);
++    /* The page colour at 98%: rgba(7, 10, 19, 0.98) in dark, rgba(248, 250, 252, 0.98) in light. */
++    background: color-mix(in srgb, var(--bg-primary) 98%, transparent);
+     backdrop-filter: blur(20px);
+     -webkit-backdrop-filter: blur(20px);
+     border-top: 1px solid var(--border-color);
+     z-index: 99;
+     display: flex;
+-    align-items: center;
+     justify-content: center;
+     opacity: 0;
+     pointer-events: none;
+     transform: translateY(-10px);
+-    transition: opacity var(--transition-normal), transform var(--transition-normal);
+-  }
+-
+-  /* NOTE: never matches (Angular scopes `body` too); already inactive before the split. Kept unchanged. */
+-  body.light-theme header nav {
+-    background: rgba(248, 250, 252, 0.98);
++    /* Hidden, not just transparent: the closed links must leave the tab order and the accessibility
++       tree. A visibility transition stays visible for its whole duration, so the fade still shows. */
++    visibility: hidden;
++    transition: opacity var(--transition-normal), transform var(--transition-normal), visibility var(--transition-normal);
+   }
+ 
+   header nav.mobile-open {
+     opacity: 1;
+     pointer-events: auto;
+     transform: translateY(0);
++    visibility: visible;
+   }
+ 
+   header nav ul {
+@@ -140,6 +145,8 @@ header nav ul a:hover {
+     gap: 2.25rem;
+     width: 100%;
+     padding: 2rem;
++    /* Centres the list when it fits; unlike align-items: center it never pushes the top out of reach. */
++    margin: auto 0;
+   }
+ 
+   header nav ul a {
+diff --git a/frontend/src/app/layout/header/header.html b/frontend/src/app/layout/header/header.html
+index 093d5f0..d09e250 100644
+--- a/frontend/src/app/layout/header/header.html
++++ b/frontend/src/app/layout/header/header.html
+@@ -4,7 +4,15 @@
+       <span>&lt;</span>kumar.aditya<span>/&gt;</span>
+     </div>
+     <div class="nav-wrapper">
+-      <nav [class.mobile-open]="mobileMenuOpen()">
++      <!-- Before the nav in the DOM so Tab goes from the button into the links it opens; header.css keeps it on the right. -->
++      <button class="mobile-menu-toggle" (click)="toggleMobileMenu()" [attr.aria-expanded]="mobileMenuOpen()" aria-controls="primary-nav" aria-label="Toggle navigation menu">
++        @if (mobileMenuOpen()) {
++          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
++        } @else {
++          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
++        }
++      </button>
++      <nav id="primary-nav" [class.mobile-open]="mobileMenuOpen()">
+         <ul>
+           <li><a href="#about" (click)="closeMobileMenu()">About</a></li>
+           <li><a href="#tech" (click)="closeMobileMenu()">Skills</a></li>
+@@ -16,16 +24,9 @@
+       </nav>
+       <button class="theme-toggle" (click)="toggleTheme()" aria-label="Toggle theme">
+         @if (theme() === 'dark') {
+-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+-        } @else {
+-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+-        }
+-      </button>
+-      <button class="mobile-menu-toggle" (click)="toggleMobileMenu()" [attr.aria-expanded]="mobileMenuOpen()" aria-label="Toggle navigation menu">
+-        @if (mobileMenuOpen()) {
+-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
++          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+         } @else {
+-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
++          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+         }
+       </button>
+     </div>
+diff --git a/frontend/src/app/layout/header/header.spec.ts b/frontend/src/app/layout/header/header.spec.ts
+index 2dd3d10..c0825c0 100644
+--- a/frontend/src/app/layout/header/header.spec.ts
++++ b/frontend/src/app/layout/header/header.spec.ts
+@@ -1,5 +1,6 @@
+ import { TestBed } from '@angular/core/testing';
+ import { Header } from './header';
++import { UiStateService } from '../../core/ui-state.service';
+ 
+ describe('Header', () => {
+   beforeEach(async () => {
+@@ -54,4 +55,112 @@ describe('Header', () => {
+       root.classList.remove('light-theme');
+     }
+   });
++
++  describe('mobile menu disclosure', () => {
++    async function setup() {
++      const fixture = TestBed.createComponent(Header);
++      document.body.appendChild(fixture.nativeElement);
++      await fixture.whenStable();
++      const el = fixture.nativeElement as HTMLElement;
++      const toggle = el.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!;
++      const nav = el.querySelector<HTMLElement>('nav')!;
++      return { fixture, el, toggle, nav, uiState: TestBed.inject(UiStateService) };
++    }
++
++    afterEach(() => {
++      document.querySelectorAll('app-header, [ng-version]').forEach(node => node.remove());
++    });
++
++    it('should tie the button to the nav it opens and report the open state', async () => {
++      const { fixture, toggle, nav } = await setup();
++
++      expect(toggle.getAttribute('aria-controls')).toBe(nav.id);
++      expect(nav.id).toBeTruthy();
++      expect(toggle.getAttribute('aria-expanded')).toBe('false');
++      expect(nav.classList.contains('mobile-open')).toBe(false);
++
++      toggle.click();
++      await fixture.whenStable();
++      expect(toggle.getAttribute('aria-expanded')).toBe('true');
++      expect(nav.classList.contains('mobile-open')).toBe(true);
++    });
++
++    it('should not present the menu as a dialog and should keep the nav landmark', async () => {
++      const { el, nav } = await setup();
++
++      expect(nav.tagName).toBe('NAV');
++      expect(el.querySelector('[role="dialog"], [aria-modal]')).toBeNull();
++    });
++
++    it('should put the menu button before the nav so Tab moves from the button into the links', async () => {
++      const { toggle, nav } = await setup();
++
++      expect(toggle.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
++    });
++
++    it('should close on Escape and return focus to the menu button', async () => {
++      const { fixture, toggle, nav, uiState } = await setup();
++      toggle.click();
++      await fixture.whenStable();
++      const link = nav.querySelector<HTMLAnchorElement>('a')!;
++      link.focus();
++      expect(document.activeElement).toBe(link);
++
++      link.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
++      await fixture.whenStable();
++
++      expect(uiState.mobileMenuOpen()).toBe(false);
++      expect(toggle.getAttribute('aria-expanded')).toBe('false');
++      expect(document.activeElement).toBe(toggle);
++    });
++
++    it('should close on Escape when focus is outside the header', async () => {
++      const { fixture, toggle, uiState } = await setup();
++      toggle.click();
++      await fixture.whenStable();
++      toggle.blur();
++
++      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
++      await fixture.whenStable();
++
++      expect(uiState.mobileMenuOpen()).toBe(false);
++      expect(document.activeElement).toBe(toggle);
++    });
++
++    it('should leave focus alone on Escape while the menu is closed', async () => {
++      const { fixture, el } = await setup();
++      const themeButton = el.querySelector<HTMLButtonElement>('.theme-toggle')!;
++      themeButton.focus();
++
++      themeButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
++      await fixture.whenStable();
++
++      expect(document.activeElement).toBe(themeButton);
++    });
++
++    it('should close when a nav link is used', async () => {
++      const { fixture, toggle, nav, uiState } = await setup();
++      toggle.click();
++      await fixture.whenStable();
++
++      const link = nav.querySelector<HTMLAnchorElement>('a')!;
++      link.addEventListener('click', event => event.preventDefault());
++      link.click();
++      await fixture.whenStable();
++
++      expect(uiState.mobileMenuOpen()).toBe(false);
++    });
++
++    it('should hide the button icons from assistive technology', async () => {
++      const { fixture, el, toggle } = await setup();
++      const icons = () => Array.from(el.querySelectorAll('button svg'));
++
++      expect(icons().length).toBe(2);
++      expect(icons().every(svg => svg.getAttribute('aria-hidden') === 'true')).toBe(true);
++
++      toggle.click();
++      await fixture.whenStable();
++      expect(icons().every(svg => svg.getAttribute('aria-hidden') === 'true')).toBe(true);
++    });
++  });
+ });
+diff --git a/frontend/src/app/layout/header/header.ts b/frontend/src/app/layout/header/header.ts
+index 4e21df3..befe8da 100644
+--- a/frontend/src/app/layout/header/header.ts
++++ b/frontend/src/app/layout/header/header.ts
+@@ -1,4 +1,4 @@
+-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
++import { ChangeDetectionStrategy, Component, ElementRef, inject } from '@angular/core';
+ import { ThemeService } from '../../core/theme.service';
+ import { UiStateService } from '../../core/ui-state.service';
+ 
+@@ -8,6 +8,7 @@ import { UiStateService } from '../../core/ui-state.service';
+   templateUrl: './header.html',
+   styleUrl: './header.css',
+   changeDetection: ChangeDetectionStrategy.OnPush,
++  host: { '(document:keydown.escape)': 'closeMenuOnEscape()' },
+ })
+ export class Header {
+   private readonly themeService = inject(ThemeService);
+@@ -15,6 +16,7 @@ export class Header {
+ 
+   protected readonly theme = this.themeService.theme;
+   protected readonly mobileMenuOpen = this.uiState.mobileMenuOpen;
++  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+ 
+   protected toggleTheme(): void {
+     this.themeService.toggleTheme();
+@@ -27,4 +29,13 @@ export class Header {
+   protected closeMobileMenu(): void {
+     this.uiState.closeMobileMenu();
+   }
++
++  /** Escape closes the menu from anywhere and puts focus back on the button that opened it. */
++  protected closeMenuOnEscape(): void {
++    if (!this.mobileMenuOpen()) {
++      return;
++    }
++    this.uiState.closeMobileMenu();
++    this.host.nativeElement.querySelector<HTMLButtonElement>('.mobile-menu-toggle')?.focus();
++  }
+ }

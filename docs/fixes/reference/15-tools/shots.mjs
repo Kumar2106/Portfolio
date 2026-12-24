@@ -1,0 +1,10 @@
+import { start, sleep } from './lib.mjs';
+const p = await start(process.argv[2]); const { ev, load, send } = p; await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+const theme = process.argv[4] || 'light'; await load({ theme });
+const clipOf = async (sel, pad = 20) => ev(`(()=>{const r=(${sel}).getBoundingClientRect();return {x:Math.max(0,r.x+scrollX-${pad}),y:Math.max(0,r.y+scrollY-${pad}),width:r.width+${2 * pad},height:r.height+${2 * pad}}})()`);
+await ev(`document.querySelectorAll('#playground .tab-btn')[2].click()`); await sleep(200); await ev(`document.querySelector('.api-request-bar button').focus({focusVisible:true})`); await sleep(400);
+await p.shot(`${process.argv[3]}-apibar-btn.png`, await clipOf(`document.querySelector('.api-request-bar')`));
+await ev(`document.querySelector('.api-select').focus({focusVisible:true})`); await sleep(400); await p.shot(`${process.argv[3]}-apibar-select.png`, await clipOf(`document.querySelector('.api-request-bar')`));
+await ev(`document.querySelectorAll('#hosting g.arch-node')[3].focus({focusVisible:true})`); await sleep(500); await p.shot(`${process.argv[3]}-hosting.png`, await clipOf(`document.querySelector('#hosting .arch-diagram-wrapper')`, 4));
+await ev(`document.querySelector('#contact form button').click()`); await sleep(200); await ev(`document.querySelector('#email').focus({focusVisible:true})`); await sleep(400); await p.shot(`${process.argv[3]}-contact.png`, await clipOf(`document.querySelector('.contact-form')`));
+await p.stop();

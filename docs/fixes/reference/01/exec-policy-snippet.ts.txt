@@ -1,0 +1,47 @@
+// Proposed addition to PortfolioCdkExecPolicy in iac/lib/portfolio-oidc-stack.ts.
+// Owner deploys PortfolioOidcStack (personal profile) BEFORE running `cdk import` (A1)
+// and BEFORE merging change B (A2 can go in the same OIDC deploy).
+const liveDistributionArn = `arn:aws:cloudfront::${this.account}:distribution/${distributionId}`;
+
+// A1: what the AWS::CloudFront::Distribution read handler needs (used by IMPORT).
+this.cdkExecPolicy.addStatements(
+  new iam.PolicyStatement({
+    sid: 'PortfolioDistributionRead',
+    effect: iam.Effect.ALLOW,
+    actions: [
+      'cloudfront:GetDistribution',
+      'cloudfront:GetDistributionConfig',
+      'cloudfront:ListTagsForResource',
+    ],
+    resources: [liveDistributionArn],
+  }),
+  // A2: what the update handler needs (change B and every later change, e.g. #2 headers).
+  // No Create/Delete: the stack can update this one distribution but never make or remove one.
+  new iam.PolicyStatement({
+    sid: 'PortfolioDistributionUpdate',
+    effect: iam.Effect.ALLOW,
+    actions: [
+      'cloudfront:UpdateDistribution',
+      'cloudfront:TagResource',
+      'cloudfront:UntagResource',
+    ],
+    resources: [liveDistributionArn],
+  }),
+  // UNVERIFIED: CloudFront may check read access to the web ACL / cert when the whole
+  // config (which carries WebACLId and AcmCertificateArn) is resubmitted. Grant read-only
+  // access to exactly these two resources so change B cannot fail on it.
+  new iam.PolicyStatement({
+    sid: 'PortfolioDistributionDependenciesRead',
+    effect: iam.Effect.ALLOW,
+    actions: ['wafv2:GetWebACL', 'acm:DescribeCertificate'],
+    resources: [
+      `arn:aws:wafv2:us-east-1:${this.account}:global/webacl/CreatedByCloudFront-551398eb/7115e0ac-1093-4a8b-b18f-dca2c198ebd1`,
+      `arn:aws:acm:us-east-1:${this.account}:certificate/9255fc70-ef4f-4797-9a76-480ddfc1c4f0`,
+    ],
+  })
+);
+
+// For review item #2 later: cloudfront:CreateResponseHeadersPolicy / UpdateResponseHeadersPolicy /
+// DeleteResponseHeadersPolicy / GetResponseHeadersPolicy (resource: response-headers-policy/*).
+
+// And in iac/test/portfolio-stack.test.ts, add 'AWS::CloudFront::Distribution' to allowedResourceTypes.

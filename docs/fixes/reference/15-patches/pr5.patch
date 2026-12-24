@@ -1,0 +1,308 @@
+diff --git a/frontend/src/app/sections/contact/contact.css b/frontend/src/app/sections/contact/contact.css
+index b138310..f8dc4e7 100644
+--- a/frontend/src/app/sections/contact/contact.css
++++ b/frontend/src/app/sections/contact/contact.css
+@@ -78,7 +78,7 @@
+ 
+ .form-control {
+   background: rgba(255, 255, 255, 0.02);
+-  border: 1px solid var(--border-color);
++  border: 1px solid var(--border-control);
+   padding: 0.8rem 1rem;
+   border-radius: 6px;
+   color: var(--text-primary);
+@@ -87,21 +87,26 @@
+   transition: var(--transition-fast);
+ }
+ 
++.form-control::placeholder {
++  color: var(--text-muted);
++  opacity: 1;
++}
++
++/* The shared :focus-visible ring stays on, so focus also shows on a field in the error state */
+ .form-control:focus {
+-  outline: none;
+   background: rgba(255, 255, 255, 0.04);
+   border-color: var(--color-primary);
+   box-shadow: 0 0 10px var(--color-primary-glow);
+ }
+ 
+ .form-control.error {
+-  border-color: #ef4444;
++  border-color: var(--color-danger);
+   box-shadow: 0 0 10px rgba(239, 68, 68, 0.15);
+ }
+ 
+ .error-message {
+   font-size: 0.8rem;
+-  color: #ef4444;
++  color: var(--color-danger);
+   margin-top: 0.25rem;
+ }
+ 
+@@ -114,7 +119,7 @@ textarea.form-control {
+ .form-success-alert {
+   background: rgba(16, 185, 129, 0.08);
+   border: 1px solid rgba(16, 185, 129, 0.3);
+-  color: #10b981;
++  color: var(--color-success);
+   padding: 1.25rem;
+   border-radius: 8px;
+   text-align: center;
+@@ -126,7 +131,7 @@ textarea.form-control {
+ }
+ 
+ .form-success-alert svg {
+-  color: #10b981;
++  color: var(--color-success);
+ }
+ 
+ @media (max-width: 968px) {
+diff --git a/frontend/src/app/sections/contact/contact.html b/frontend/src/app/sections/contact/contact.html
+index 339bacb..27a4dde 100644
+--- a/frontend/src/app/sections/contact/contact.html
++++ b/frontend/src/app/sections/contact/contact.html
+@@ -69,7 +69,7 @@
+           </div>
+         } @else {
+           @if (formStatus() === 'error') {
+-            <div class="form-error-alert" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #ef4444; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.9rem;">
++            <div class="form-error-alert" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--color-danger); padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.9rem;">
+               <p style="margin: 0;">{{ formErrorMessage() || 'Failed to deliver message. Please try again or email ' + contactEmail + ' directly.' }}</p>
+             </div>
+           }
+diff --git a/frontend/src/app/sections/hosting/hosting.css b/frontend/src/app/sections/hosting/hosting.css
+index 49ec2a7..45153fa 100644
+--- a/frontend/src/app/sections/hosting/hosting.css
++++ b/frontend/src/app/sections/hosting/hosting.css
+@@ -61,7 +61,7 @@
+ .node-subtitle {
+   font-family: var(--font-mono);
+   font-size: 7.5px;
+-  fill: var(--text-muted);
++  fill: var(--text-secondary);
+ }
+ 
+ /* Active glows on SVG nodes when hovered/active */
+diff --git a/frontend/src/app/sections/hosting/hosting.html b/frontend/src/app/sections/hosting/hosting.html
+index 923c6f5..6851dbf 100644
+--- a/frontend/src/app/sections/hosting/hosting.html
++++ b/frontend/src/app/sections/hosting/hosting.html
+@@ -100,7 +100,7 @@
+             <text aria-hidden="true" x="260" y="94" text-anchor="middle" class="node-subtitle">DNS Server</text>
+             <!-- Badge -->
+             <rect x="238" y="12" width="44" height="12" rx="4" fill="#10b981" />
+-            <text aria-hidden="true" x="260" y="21" font-size="7.5" fill="#ffffff" text-anchor="middle" font-weight="600" font-family="var(--font-sans)">99.999%</text>
++            <text aria-hidden="true" x="260" y="21" font-size="7.5" fill="#070a13" text-anchor="middle" font-weight="600" font-family="var(--font-sans)">99.999%</text>
+           </g>
+ 
+           <!-- 3. CloudFront CDN -->
+@@ -128,7 +128,7 @@
+             <text aria-hidden="true" x="435" y="174" text-anchor="middle" class="node-subtitle">Global CDN</text>
+             <!-- Badge -->
+             <rect x="413" y="92" width="44" height="12" rx="4" fill="#3b82f6" />
+-            <text aria-hidden="true" x="435" y="101" font-size="7.5" fill="#ffffff" text-anchor="middle" font-weight="600" font-family="var(--font-sans)">CACHED</text>
++            <text aria-hidden="true" x="435" y="101" font-size="7.5" fill="#070a13" text-anchor="middle" font-weight="600" font-family="var(--font-sans)">CACHED</text>
+           </g>
+ 
+           <!-- 4. ACM Certificate -->
+@@ -156,7 +156,7 @@
+             <text aria-hidden="true" x="435" y="276" text-anchor="middle" class="node-subtitle">SSL Certificate</text>
+             <!-- Badge -->
+             <rect x="415" y="202" width="40" height="12" rx="4" fill="#f59e0b" />
+-            <text aria-hidden="true" x="435" y="211" font-size="7.5" fill="#ffffff" text-anchor="middle" font-weight="600" font-family="var(--font-sans)">HTTPS</text>
++            <text aria-hidden="true" x="435" y="211" font-size="7.5" fill="#070a13" text-anchor="middle" font-weight="600" font-family="var(--font-sans)">HTTPS</text>
+           </g>
+ 
+           <!-- 5. Amazon S3 -->
+@@ -184,7 +184,7 @@
+             <text aria-hidden="true" x="695" y="174" text-anchor="middle" class="node-subtitle">Private Origin</text>
+             <!-- Badge -->
+             <rect x="670" y="92" width="50" height="12" rx="4" fill="#ef4444" />
+-            <text aria-hidden="true" x="695" y="101" font-size="7.5" fill="#ffffff" text-anchor="middle" font-weight="600" font-family="var(--font-sans)">OAC PRIVATE</text>
++            <text aria-hidden="true" x="695" y="101" font-size="7.5" fill="#070a13" text-anchor="middle" font-weight="600" font-family="var(--font-sans)">OAC PRIVATE</text>
+           </g>
+         </svg>
+       </div>
+diff --git a/frontend/src/app/sections/playground/api-client/api-client.css b/frontend/src/app/sections/playground/api-client/api-client.css
+index a77d89d..8cf01ee 100644
+--- a/frontend/src/app/sections/playground/api-client/api-client.css
++++ b/frontend/src/app/sections/playground/api-client/api-client.css
+@@ -32,7 +32,8 @@
+   font-family: var(--font-mono);
+   font-size: 0.9rem;
+   padding: 0.6rem 1rem;
+-  outline: none;
++  /* Inside the bar, which clips anything drawn outside it */
++  outline-offset: -2px;
+   cursor: pointer;
+ }
+ 
+diff --git a/frontend/src/app/sections/playground/calculator/calculator.css b/frontend/src/app/sections/playground/calculator/calculator.css
+index d8d8c75..02d8b06 100644
+--- a/frontend/src/app/sections/playground/calculator/calculator.css
++++ b/frontend/src/app/sections/playground/calculator/calculator.css
+@@ -48,7 +48,6 @@
+   width: 100%;
+   height: 18px;
+   background: transparent;
+-  outline: none;
+   margin: 0;
+   padding: 0;
+   display: flex;
+diff --git a/frontend/src/app/sections/playground/pipeline/pipeline.css b/frontend/src/app/sections/playground/pipeline/pipeline.css
+index 2831144..55b7434 100644
+--- a/frontend/src/app/sections/playground/pipeline/pipeline.css
++++ b/frontend/src/app/sections/playground/pipeline/pipeline.css
+@@ -63,15 +63,15 @@
+ }
+ 
+ .pipeline-flow-item.success {
+-  color: #10b981;
++  color: var(--color-success);
+   border-color: rgba(16, 185, 129, 0.3);
+   background: rgba(16, 185, 129, 0.05);
+ }
+ 
+ .pipeline-flow-item.success .flow-num {
+-  border-color: #10b981;
+-  background: #10b981;
+-  color: #ffffff;
++  border-color: var(--color-success);
++  background: var(--color-success);
++  color: var(--bg-primary);
+ }
+ 
+ .pipeline-console-window {
+@@ -89,6 +89,12 @@
+   gap: 0.4rem;
+ }
+ 
++/* The console is dark in both themes, so its hint cannot use a themed colour */
++.console-idle {
++  color: #9ca3af;
++  font-style: italic;
++}
++
+ .log-line {
+   animation: slideIn 0.1s ease-out forwards;
+   white-space: pre-wrap;
+diff --git a/frontend/src/app/sections/playground/pipeline/pipeline.html b/frontend/src/app/sections/playground/pipeline/pipeline.html
+index f92c6a3..f4a12bd 100644
+--- a/frontend/src/app/sections/playground/pipeline/pipeline.html
++++ b/frontend/src/app/sections/playground/pipeline/pipeline.html
+@@ -44,7 +44,7 @@
+               <!-- Console output terminal panel -->
+               <div class="pipeline-console-window">
+                 @if (pipelineLogs().length === 0) {
+-                  <div style="color: var(--text-muted); font-style: italic;">
++                  <div class="console-idle">
+                     Console idle. Click "Run Build Pipeline" to simulate a deployment...
+                   </div>
+                 }
+diff --git a/frontend/src/app/sections/tech/tech.css b/frontend/src/app/sections/tech/tech.css
+index 3e45511..7f7b3cd 100644
+--- a/frontend/src/app/sections/tech/tech.css
++++ b/frontend/src/app/sections/tech/tech.css
+@@ -39,7 +39,7 @@
+ 
+ .tech-item:hover .tech-icon-wrapper {
+   transform: scale(1.1);
+-  color: #ffffff;
++  color: var(--text-header);
+ }
+ 
+ .tech-name {
+diff --git a/frontend/src/styles.css b/frontend/src/styles.css
+index 19e59ff..187adfe 100644
+--- a/frontend/src/styles.css
++++ b/frontend/src/styles.css
+@@ -28,10 +28,14 @@
+   
+   --text-primary: #f3f4f6;       /* Gray 100 */
+   --text-secondary: #9ca3af;     /* Gray 400 */
+-  --text-muted: #6b7280;         /* Gray 500 */
++  --text-muted: #8b93a1;         /* between Gray 400 and 500: 5.6:1 or more on every dark surface */
+   --text-header: #ffffff;
+   --border-color: rgba(255, 255, 255, 0.08);
+   --border-color-hover: rgba(0, 229, 255, 0.3);
++  --border-control: #6b7280;     /* form field outline: 3:1 or more against the page */
++
++  --color-success: #10b981;
++  --color-danger: #ef4444;
+   
+   --grid-color: rgba(255, 255, 255, 0.02);
+   --radial-gradient-1: rgba(0, 229, 255, 0.05);
+@@ -69,22 +73,26 @@ html.light-theme {
+   --bg-card-hover: rgba(255, 255, 255, 0.95);
+   --bg-header: rgba(248, 250, 252, 0.85);
+   
+-  --color-primary: #0284c7;      /* sky 600 */
+-  --color-primary-glow: rgba(2, 132, 199, 0.1);
+-  --color-secondary: #d97706;    /* amber 600 */
+-  --color-secondary-glow: rgba(217, 119, 6, 0.1);
++  --color-primary: #0369a1;      /* sky 700: 4.5:1 or more as text and under white button text */
++  --color-primary-glow: rgba(3, 105, 161, 0.1);
++  --color-secondary: #b45309;    /* amber 700 */
++  --color-secondary-glow: rgba(180, 83, 9, 0.1);
+   
+   --btn-primary-text: #ffffff;
+-  --btn-primary-hover-bg: #0369a1; /* sky 700 */
++  --btn-primary-hover-bg: #075985; /* sky 800 */
+   --btn-primary-shadow: rgba(2, 132, 199, 0.20);
+   --btn-primary-hover-shadow: rgba(2, 132, 199, 0.35);
+   
+   --text-primary: #0f172a;       /* slate 900 */
+   --text-secondary: #475569;     /* slate 600 */
+-  --text-muted: #94a3b8;         /* slate 400 */
++  --text-muted: #586579;         /* between slate 500 and 600: 5.2:1 or more on every light surface */
+   --text-header: #0f172a;
+   --border-color: rgba(0, 0, 0, 0.08);
+   --border-color-hover: rgba(2, 132, 199, 0.3);
++  --border-control: #7c8ba1;
++
++  --color-success: #047857;      /* emerald 700 */
++  --color-danger: #b91c1c;       /* red 700 */
+   
+   --grid-color: rgba(0, 0, 0, 0.025);
+   --radial-gradient-1: rgba(2, 132, 199, 0.03);
+@@ -220,7 +228,7 @@ html.light-theme .gradient-text-blue {
+ }
+ 
+ html.light-theme .gradient-text-orange {
+-  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
++  background: linear-gradient(135deg, #b45309 0%, #92400e 100%);
+   -webkit-background-clip: text;
+   -webkit-text-fill-color: transparent;
+ }
+@@ -288,6 +296,12 @@ body.modal-active {
+ } /* end @layer base */
+ 
+ /* ---------- Shared: rules used by more than one component ---------- */
++/* Keyboard focus ring, one look for every control in both themes */
++:focus-visible {
++  outline: 2px solid var(--color-primary);
++  outline-offset: 2px;
++}
++
+ /* Buttons */
+ .btn {
+   display: inline-flex;
+@@ -400,7 +414,7 @@ section {
+ }
+ 
+ .tab-btn:hover {
+-  color: #ffffff;
++  color: var(--text-header);
+   background: rgba(255, 255, 255, 0.03);
+ }
+ 
+@@ -441,7 +455,6 @@ section {
+ .arch-node {
+   cursor: help;
+   transition: transform var(--transition-fast);
+-  outline: none;
+   /* Scale each node about its own centre; SVG elements default to the corner of the drawing. */
+   transform-box: fill-box;
+   transform-origin: center;

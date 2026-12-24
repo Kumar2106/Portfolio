@@ -1,0 +1,27 @@
+diff --git a/frontend/src/styles.css b/frontend/src/styles.css
+index 871eb1e..19e59ff 100644
+--- a/frontend/src/styles.css
++++ b/frontend/src/styles.css
+@@ -488,3 +488,22 @@ section {
+     stroke-dashoffset: 1000;
+   }
+ }
++
++/* ---------- Reduced motion ---------- */
++/*
++ * Keep this the last rule of the file, outside @layer base. For visitors who ask their OS for less
++ * motion: no smooth scrolling, no looping animation, and state changes that apply at once.
++ * `!important` is needed because component selectors are more specific than `*`. Unlayered important
++ * rules are the weakest important rules, so a component can still opt back in with its own
++ * `!important`. A tiny duration, not `none`, so `forwards` end states and transitionend still happen.
++ */
++@media (prefers-reduced-motion: reduce) {
++  *, *::before, *::after {
++    animation-duration: 0.01ms !important;
++    animation-delay: 0s !important;
++    animation-iteration-count: 1 !important;
++    transition-duration: 0.01ms !important;
++    transition-delay: 0s !important;
++    scroll-behavior: auto !important;
++  }
++}

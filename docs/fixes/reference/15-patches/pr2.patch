@@ -1,0 +1,683 @@
+diff --git a/frontend/src/app/sections/hosting/hosting.css b/frontend/src/app/sections/hosting/hosting.css
+index 1e6c70e..49ec2a7 100644
+--- a/frontend/src/app/sections/hosting/hosting.css
++++ b/frontend/src/app/sections/hosting/hosting.css
+@@ -48,7 +48,7 @@
+ .node-icon {
+   stroke: var(--text-secondary);
+   fill: none;
+-  transition: stroke var(--transition-normal), transform var(--transition-normal);
++  transition: stroke var(--transition-normal), translate var(--transition-normal);
+ }
+ 
+ .node-title {
+@@ -85,14 +85,15 @@
+ .arch-node:focus .node-icon,
+ .arch-node.active-glow .node-icon {
+   stroke: var(--color-primary);
+-  transform: translateY(-2px);
++  /* `translate`, not `transform`: a CSS transform would replace the icon's transform attribute and send it to the corner. */
++  translate: 0 -2px;
+ }
+ 
+ .arch-node.alt:hover .node-icon,
+ .arch-node.alt:focus .node-icon,
+ .arch-node.alt.active-glow .node-icon {
+   stroke: var(--color-secondary);
+-  transform: translateY(-2px);
++  translate: 0 -2px;
+ }
+ 
+ /* Highlighting path on active flow */
+diff --git a/frontend/src/app/sections/hosting/hosting.html b/frontend/src/app/sections/hosting/hosting.html
+index 4f25735..f3c8018 100644
+--- a/frontend/src/app/sections/hosting/hosting.html
++++ b/frontend/src/app/sections/hosting/hosting.html
+@@ -2,57 +2,65 @@
+   <section id="hosting" class="container">
+     <div class="section-header">
+       <span class="section-label">// 04a. Infrastructure</span>
+-      <h2 class="section-title">Portfolio AWS Architecture</h2>
++      <h2 id="hosting-title" class="section-title">Portfolio AWS Architecture</h2>
+     </div>
+ 
+     <div class="hosting-wrapper">
+       <div class="hosting-intro-card">
+         <p>
+-          This website (<strong>aditya.weinventify.com</strong>) is hosted entirely on AWS using a highly-available, secure, serverless static architecture. Hover over nodes in the interactive diagram or the details cards below to inspect the real-world deployment details.
++          This website (<strong>aditya.weinventify.com</strong>) is hosted entirely on AWS using a highly-available, secure, serverless static architecture. Hover, tap or tab to a node in the diagram to highlight its connections and its details card below.
+         </p>
+       </div>
+ 
++      <p id="hosting-flow" class="sr-only">Request flow: the browser asks Route 53 for the address, then sends an HTTPS request to CloudFront, which serves it with the ACM certificate and reads the files from a private S3 bucket.</p>
++
+       <div class="arch-diagram-wrapper" style="margin-bottom: 2rem;">
+-        <svg viewBox="0 0 800 300" fill="none" xmlns="http://www.w3.org/2000/svg" class="arch-svg">
++        <svg viewBox="0 0 800 300" fill="none" xmlns="http://www.w3.org/2000/svg" class="arch-svg" role="group" aria-labelledby="hosting-title" aria-describedby="hosting-flow">
+           <!-- Flow Connections (Paths) -->
+           <!-- Client to Route 53 (Query) -->
+           <path id="path-dns-query" d="M140 130 C180 130, 200 65, 210 65" 
+                 class="flow-path" 
+-                [class.active-path]="hoveredHostingNode() === 'client' || hoveredHostingNode() === 'route53'" />
++                [class.active-path]="activeHostingNode() === 'client' || activeHostingNode() === 'route53'" />
+           
+           <!-- Route 53 to Client (Response) -->
+           <path id="path-dns-reply" d="M210 80 C180 80, 160 115, 140 115" 
+                 class="flow-path alt" 
+-                [class.active-path]="hoveredHostingNode() === 'client' || hoveredHostingNode() === 'route53'" />
++                [class.active-path]="activeHostingNode() === 'client' || activeHostingNode() === 'route53'" />
+ 
+           <!-- Client to CloudFront (HTTPS GET) -->
+           <path id="path-https" d="M140 145 H380" 
+                 class="flow-path" 
+-                [class.active-path]="hoveredHostingNode() === 'client' || hoveredHostingNode() === 'cloudfront'" />
++                [class.active-path]="activeHostingNode() === 'client' || activeHostingNode() === 'cloudfront'" />
+ 
+           <!-- ACM to CloudFront (SSL Binding) -->
+           <path id="path-ssl" d="M435 210 V190" 
+                 class="flow-path alt" 
+-                [class.active-path]="hoveredHostingNode() === 'acm' || hoveredHostingNode() === 'cloudfront'" />
++                [class.active-path]="activeHostingNode() === 'acm' || activeHostingNode() === 'cloudfront'" />
+ 
+           <!-- CloudFront to S3 (Secure OAC Read) -->
+           <path id="path-s3" d="M490 145 H640" 
+                 class="flow-path" 
+-                [class.active-path]="hoveredHostingNode() === 'cloudfront' || hoveredHostingNode() === 's3'" />
++                [class.active-path]="activeHostingNode() === 'cloudfront' || activeHostingNode() === 's3'" />
+ 
+           <!-- Flow Labels -->
+-          <text x="175" y="85" font-size="8" text-anchor="middle" class="path-label">DNS Lookup</text>
+-          <text x="175" y="105" font-size="8" text-anchor="middle" class="path-label alt">IP Resolved</text>
+-          <text x="260" y="138" font-size="8.5" text-anchor="middle" class="path-label">HTTPS Request (CNAME)</text>
+-          <text x="445" y="202" font-size="8" text-anchor="start" class="path-label alt">SSL Bind</text>
+-          <text x="565" y="138" font-size="8.5" text-anchor="middle" class="path-label">Secure OAC Read</text>
++          <text aria-hidden="true" x="175" y="85" font-size="8" text-anchor="middle" class="path-label">DNS Lookup</text>
++          <text aria-hidden="true" x="175" y="105" font-size="8" text-anchor="middle" class="path-label alt">IP Resolved</text>
++          <text aria-hidden="true" x="260" y="138" font-size="8.5" text-anchor="middle" class="path-label">HTTPS Request (CNAME)</text>
++          <text aria-hidden="true" x="445" y="202" font-size="8" text-anchor="start" class="path-label alt">SSL Bind</text>
++          <text aria-hidden="true" x="565" y="138" font-size="8.5" text-anchor="middle" class="path-label">Secure OAC Read</text>
+ 
+           <!-- Nodes -->
+           <!-- 1. Client Browser -->
+           <g class="arch-node"
+-             [class.active-glow]="hoveredHostingNode() === 'client'"
++             [class.active-glow]="activeHostingNode() === 'client'"
+              (mouseenter)="hoveredHostingNode.set('client')"
+              (mouseleave)="hoveredHostingNode.set(null)"
++             (focus)="selectedHostingNode.set('client')"
++             (blur)="selectedHostingNode.set(null)"
++             (click)="selectedHostingNode.set('client')"
++             role="img"
++             aria-label="User browser, HTTPS client"
++             aria-describedby="hosting-card-client"
+              tabindex="0">
+             <rect x="40" y="100" width="100" height="90" rx="8" class="node-bg" />
+             <!-- Laptop Icon -->
+@@ -63,15 +71,21 @@
+                 <line x1="12" y1="17" x2="12" y2="21" />
+               </svg>
+             </g>
+-            <text x="90" y="156" text-anchor="middle" class="node-title">User Browser</text>
+-            <text x="90" y="174" text-anchor="middle" class="node-subtitle">https-client</text>
++            <text aria-hidden="true" x="90" y="156" text-anchor="middle" class="node-title">User Browser</text>
++            <text aria-hidden="true" x="90" y="174" text-anchor="middle" class="node-subtitle">https-client</text>
+           </g>
+ 
+           <!-- 2. Route 53 -->
+           <g class="arch-node"
+-             [class.active-glow]="hoveredHostingNode() === 'route53'"
++             [class.active-glow]="activeHostingNode() === 'route53'"
+              (mouseenter)="hoveredHostingNode.set('route53')"
+              (mouseleave)="hoveredHostingNode.set(null)"
++             (focus)="selectedHostingNode.set('route53')"
++             (blur)="selectedHostingNode.set(null)"
++             (click)="selectedHostingNode.set('route53')"
++             role="img"
++             aria-label="Route 53, DNS server, 99.999% availability"
++             aria-describedby="hosting-card-route53"
+              tabindex="0">
+             <rect x="210" y="20" width="100" height="90" rx="8" class="node-bg" />
+             <!-- Globe/DNS Icon -->
+@@ -82,18 +96,24 @@
+                 <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+               </svg>
+             </g>
+-            <text x="260" y="76" text-anchor="middle" class="node-title">Route 53</text>
+-            <text x="260" y="94" text-anchor="middle" class="node-subtitle">DNS Server</text>
++            <text aria-hidden="true" x="260" y="76" text-anchor="middle" class="node-title">Route 53</text>
++            <text aria-hidden="true" x="260" y="94" text-anchor="middle" class="node-subtitle">DNS Server</text>
+             <!-- Badge -->
+             <rect x="238" y="12" width="44" height="12" rx="4" fill="#10b981" />
+-            <text x="260" y="21" font-size="7.5" fill="#ffffff" text-anchor="middle" font-weight="600" font-family="var(--font-sans)">99.999%</text>
++            <text aria-hidden="true" x="260" y="21" font-size="7.5" fill="#ffffff" text-anchor="middle" font-weight="600" font-family="var(--font-sans)">99.999%</text>
+           </g>
+ 
+           <!-- 3. CloudFront CDN -->
+           <g class="arch-node"
+-             [class.active-glow]="hoveredHostingNode() === 'cloudfront'"
++             [class.active-glow]="activeHostingNode() === 'cloudfront'"
+              (mouseenter)="hoveredHostingNode.set('cloudfront')"
+              (mouseleave)="hoveredHostingNode.set(null)"
++             (focus)="selectedHostingNode.set('cloudfront')"
++             (blur)="selectedHostingNode.set(null)"
++             (click)="selectedHostingNode.set('cloudfront')"
++             role="img"
++             aria-label="CloudFront, global CDN, cached"
++             aria-describedby="hosting-card-cloudfront"
+              tabindex="0">
+             <rect x="380" y="100" width="110" height="90" rx="8" class="node-bg" />
+             <!-- CloudFront CDN Icon -->
+@@ -104,18 +124,24 @@
+                 <path d="M2 12l10 5 10-5" />
+               </svg>
+             </g>
+-            <text x="435" y="156" text-anchor="middle" class="node-title">CloudFront</text>
+-            <text x="435" y="174" text-anchor="middle" class="node-subtitle">Global CDN</text>
++            <text aria-hidden="true" x="435" y="156" text-anchor="middle" class="node-title">CloudFront</text>
++            <text aria-hidden="true" x="435" y="174" text-anchor="middle" class="node-subtitle">Global CDN</text>
+             <!-- Badge -->
+             <rect x="413" y="92" width="44" height="12" rx="4" fill="#3b82f6" />
+-            <text x="435" y="101" font-size="7.5" fill="#ffffff" text-anchor="middle" font-weight="600" font-family="var(--font-sans)">CACHED</text>
++            <text aria-hidden="true" x="435" y="101" font-size="7.5" fill="#ffffff" text-anchor="middle" font-weight="600" font-family="var(--font-sans)">CACHED</text>
+           </g>
+ 
+           <!-- 4. ACM Certificate -->
+           <g class="arch-node alt"
+-             [class.active-glow]="hoveredHostingNode() === 'acm'"
++             [class.active-glow]="activeHostingNode() === 'acm'"
+              (mouseenter)="hoveredHostingNode.set('acm')"
+              (mouseleave)="hoveredHostingNode.set(null)"
++             (focus)="selectedHostingNode.set('acm')"
++             (blur)="selectedHostingNode.set(null)"
++             (click)="selectedHostingNode.set('acm')"
++             role="img"
++             aria-label="AWS ACM, SSL certificate, HTTPS"
++             aria-describedby="hosting-card-acm"
+              tabindex="0">
+             <rect x="380" y="210" width="110" height="80" rx="8" class="node-bg" />
+             <!-- Shield/Lock Icon -->
+@@ -126,18 +152,24 @@
+                 <path d="M10 11V9a2 2 0 0 1 4 0v2" />
+               </svg>
+             </g>
+-            <text x="435" y="258" text-anchor="middle" class="node-title">AWS ACM</text>
+-            <text x="435" y="276" text-anchor="middle" class="node-subtitle">SSL Certificate</text>
++            <text aria-hidden="true" x="435" y="258" text-anchor="middle" class="node-title">AWS ACM</text>
++            <text aria-hidden="true" x="435" y="276" text-anchor="middle" class="node-subtitle">SSL Certificate</text>
+             <!-- Badge -->
+             <rect x="415" y="202" width="40" height="12" rx="4" fill="#f59e0b" />
+-            <text x="435" y="211" font-size="7.5" fill="#ffffff" text-anchor="middle" font-weight="600" font-family="var(--font-sans)">HTTPS</text>
++            <text aria-hidden="true" x="435" y="211" font-size="7.5" fill="#ffffff" text-anchor="middle" font-weight="600" font-family="var(--font-sans)">HTTPS</text>
+           </g>
+ 
+           <!-- 5. Amazon S3 -->
+           <g class="arch-node"
+-             [class.active-glow]="hoveredHostingNode() === 's3'"
++             [class.active-glow]="activeHostingNode() === 's3'"
+              (mouseenter)="hoveredHostingNode.set('s3')"
+              (mouseleave)="hoveredHostingNode.set(null)"
++             (focus)="selectedHostingNode.set('s3')"
++             (blur)="selectedHostingNode.set(null)"
++             (click)="selectedHostingNode.set('s3')"
++             role="img"
++             aria-label="Amazon S3, private origin, OAC private"
++             aria-describedby="hosting-card-s3"
+              tabindex="0">
+             <rect x="640" y="100" width="110" height="90" rx="8" class="node-bg" />
+             <!-- S3 Bucket Icon -->
+@@ -148,19 +180,20 @@
+                 <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3" />
+               </svg>
+             </g>
+-            <text x="695" y="156" text-anchor="middle" class="node-title">Amazon S3</text>
+-            <text x="695" y="174" text-anchor="middle" class="node-subtitle">Private Origin</text>
++            <text aria-hidden="true" x="695" y="156" text-anchor="middle" class="node-title">Amazon S3</text>
++            <text aria-hidden="true" x="695" y="174" text-anchor="middle" class="node-subtitle">Private Origin</text>
+             <!-- Badge -->
+             <rect x="670" y="92" width="50" height="12" rx="4" fill="#ef4444" />
+-            <text x="695" y="101" font-size="7.5" fill="#ffffff" text-anchor="middle" font-weight="600" font-family="var(--font-sans)">OAC PRIVATE</text>
++            <text aria-hidden="true" x="695" y="101" font-size="7.5" fill="#ffffff" text-anchor="middle" font-weight="600" font-family="var(--font-sans)">OAC PRIVATE</text>
+           </g>
+         </svg>
+       </div>
+ 
+       <!-- Detail Cards Grid -->
+       <div class="hosting-cards-grid">
+-        <div class="hosting-card" 
+-             [class.active]="hoveredHostingNode() === 'client'"
++        <div class="hosting-card"
++             id="hosting-card-client"
++             [class.active]="activeHostingNode() === 'client'"
+              (mouseenter)="hoveredHostingNode.set('client')"
+              (mouseleave)="hoveredHostingNode.set(null)">
+           <h4>
+@@ -170,8 +203,9 @@
+           <p>Initiates a secure connection to https://aditya.weinventify.com. Receives static assets cached globally for sub-second page rendering times.</p>
+         </div>
+ 
+-        <div class="hosting-card" 
+-             [class.active]="hoveredHostingNode() === 'route53'"
++        <div class="hosting-card"
++             id="hosting-card-route53"
++             [class.active]="activeHostingNode() === 'route53'"
+              (mouseenter)="hoveredHostingNode.set('route53')"
+              (mouseleave)="hoveredHostingNode.set(null)">
+           <h4>
+@@ -181,8 +215,9 @@
+           <p>Resolves the custom subdomain aditya.weinventify.com using AWS's highly-available DNS, routing traffic directly to CloudFront via CNAME/Alias records.</p>
+         </div>
+ 
+-        <div class="hosting-card" 
+-             [class.active]="hoveredHostingNode() === 'cloudfront'"
++        <div class="hosting-card"
++             id="hosting-card-cloudfront"
++             [class.active]="activeHostingNode() === 'cloudfront'"
+              (mouseenter)="hoveredHostingNode.set('cloudfront')"
+              (mouseleave)="hoveredHostingNode.set(null)">
+           <h4>
+@@ -193,7 +228,8 @@
+         </div>
+ 
+         <div class="hosting-card alt" 
+-             [class.active]="hoveredHostingNode() === 'acm'"
++             id="hosting-card-acm"
++             [class.active]="activeHostingNode() === 'acm'"
+              (mouseenter)="hoveredHostingNode.set('acm')"
+              (mouseleave)="hoveredHostingNode.set(null)">
+           <h4>
+@@ -203,8 +239,9 @@
+           <p>Automatically manages and provisions the SSL/TLS certificate used by CloudFront, ensuring all page transactions are encrypted via secure HTTPS.</p>
+         </div>
+ 
+-        <div class="hosting-card" 
+-             [class.active]="hoveredHostingNode() === 's3'"
++        <div class="hosting-card"
++             id="hosting-card-s3"
++             [class.active]="activeHostingNode() === 's3'"
+              (mouseenter)="hoveredHostingNode.set('s3')"
+              (mouseleave)="hoveredHostingNode.set(null)">
+           <h4>
+diff --git a/frontend/src/app/sections/hosting/hosting.spec.ts b/frontend/src/app/sections/hosting/hosting.spec.ts
+new file mode 100644
+index 0000000..764972d
+--- /dev/null
++++ b/frontend/src/app/sections/hosting/hosting.spec.ts
+@@ -0,0 +1,128 @@
++import { ComponentFixture, TestBed } from '@angular/core/testing';
++import { Hosting } from './hosting';
++
++describe('Hosting', () => {
++  let fixture: ComponentFixture<Hosting>;
++  let el: HTMLElement;
++
++  const nodes = () => Array.from(el.querySelectorAll<SVGGElement>('g.arch-node'));
++  const cards = () => Array.from(el.querySelectorAll<HTMLElement>('.hosting-card'));
++  const activePaths = () => Array.from(el.querySelectorAll('.flow-path.active-path')).map(path => path.id);
++  const activeCards = () => cards().filter(card => card.classList.contains('active')).map(card => card.id);
++  const glowing = () => nodes().filter(node => node.classList.contains('active-glow')).map(node => node.getAttribute('aria-label'));
++
++  async function fire(target: Element, type: string): Promise<void> {
++    // focus and blur do not bubble; mouseenter and mouseleave do not either
++    target.dispatchEvent(new Event(type));
++    await fixture.whenStable();
++  }
++
++  beforeEach(async () => {
++    await TestBed.configureTestingModule({ imports: [Hosting] }).compileComponents();
++    fixture = TestBed.createComponent(Hosting);
++    await fixture.whenStable();
++    el = fixture.nativeElement as HTMLElement;
++  });
++
++  it('should highlight nothing at rest', () => {
++    expect(activePaths()).toEqual([]);
++    expect(activeCards()).toEqual([]);
++    expect(glowing()).toEqual([]);
++  });
++
++  it('should highlight the connections and the card of a node that gets keyboard focus', async () => {
++    const cloudfront = nodes()[2];
++
++    await fire(cloudfront, 'focus');
++
++    expect(activePaths()).toEqual(['path-https', 'path-ssl', 'path-s3']);
++    expect(activeCards()).toEqual(['hosting-card-cloudfront']);
++    expect(glowing()).toEqual(['CloudFront, global CDN, cached']);
++  });
++
++  it('should clear the highlight when focus leaves the node', async () => {
++    const route53 = nodes()[1];
++    await fire(route53, 'focus');
++    expect(activePaths()).toEqual(['path-dns-query', 'path-dns-reply']);
++
++    await fire(route53, 'blur');
++
++    expect(activePaths()).toEqual([]);
++    expect(activeCards()).toEqual([]);
++  });
++
++  it('should keep a tapped node highlighted after the mouseleave that follows a tap', async () => {
++    const s3 = nodes()[4];
++
++    // The order Chrome sends for a tap on a touch screen
++    await fire(s3, 'mouseenter');
++    await fire(s3, 'focus');
++    await fire(s3, 'click');
++    await fire(s3, 'mouseleave');
++
++    expect(activePaths()).toEqual(['path-s3']);
++    expect(activeCards()).toEqual(['hosting-card-s3']);
++  });
++
++  it('should select a node on click where a tap does not move focus', async () => {
++    const acm = nodes()[3];
++
++    await fire(acm, 'click');
++
++    expect(activePaths()).toEqual(['path-ssl']);
++    expect(activeCards()).toEqual(['hosting-card-acm']);
++  });
++
++  it('should still highlight on mouse hover, and let hover win over the focused node', async () => {
++    await fire(nodes()[0], 'focus');
++    await fire(nodes()[4], 'mouseenter');
++    expect(activeCards()).toEqual(['hosting-card-s3']);
++
++    await fire(nodes()[4], 'mouseleave');
++    expect(activeCards()).toEqual(['hosting-card-client']);
++  });
++
++  it('should highlight the node of a hovered card', async () => {
++    await fire(cards()[1], 'mouseenter');
++
++    expect(glowing()).toEqual(['Route 53, DNS server, 99.999% availability']);
++    expect(activePaths()).toEqual(['path-dns-query', 'path-dns-reply']);
++  });
++
++  it('should make every node a named, focusable image described by its card', () => {
++    expect(nodes().length).toBe(5);
++    for (const node of nodes()) {
++      expect(node.getAttribute('tabindex')).toBe('0');
++      expect(node.getAttribute('role')).toBe('img');
++      expect(node.getAttribute('aria-label')).toBeTruthy();
++      const card = el.querySelector(`#${node.getAttribute('aria-describedby')}`);
++      expect(card?.classList.contains('hosting-card')).toBe(true);
++    }
++    expect(new Set(nodes().map(node => node.getAttribute('aria-describedby'))).size).toBe(5);
++  });
++
++  it('should name the diagram after the section heading and describe the request flow', () => {
++    const svg = el.querySelector('svg.arch-svg')!;
++    const title = el.querySelector(`#${svg.getAttribute('aria-labelledby')}`);
++    const flow = el.querySelector(`#${svg.getAttribute('aria-describedby')}`);
++
++    expect(svg.getAttribute('role')).toBe('group');
++    expect(title?.textContent).toContain('Portfolio AWS Architecture');
++    expect(flow?.textContent).toContain('Route 53');
++    expect(flow?.classList.contains('sr-only')).toBe(true);
++  });
++
++  it('should hide the drawn labels from assistive technology, since the node names repeat them', () => {
++    const texts = Array.from(el.querySelectorAll('svg.arch-svg text'));
++
++    expect(texts.length).toBe(19);
++    expect(texts.every(text => text.getAttribute('aria-hidden') === 'true')).toBe(true);
++  });
++
++  it('should not tell visitors that the diagram needs a mouse', () => {
++    const intro = el.querySelector('.hosting-intro-card')!.textContent ?? '';
++
++    expect(intro).toContain('tap');
++    expect(intro).not.toMatch(/Hover over/i);
++  });
++});
+diff --git a/frontend/src/app/sections/hosting/hosting.ts b/frontend/src/app/sections/hosting/hosting.ts
+index e15aaf7..1dbd978 100644
+--- a/frontend/src/app/sections/hosting/hosting.ts
++++ b/frontend/src/app/sections/hosting/hosting.ts
+@@ -1,4 +1,6 @@
+-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
++import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
++
++export type HostingNode = 'client' | 'route53' | 'cloudfront' | 'acm' | 's3';
+ 
+ @Component({
+   selector: 'app-hosting',
+@@ -8,6 +10,13 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+   changeDetection: ChangeDetectionStrategy.OnPush,
+ })
+ export class Hosting {
+-  /** Which node of the hosting diagram is hovered, to highlight its paths and card. */
+-  protected readonly hoveredHostingNode = signal<string | null>(null);
++  /** The node or card under the mouse pointer. */
++  protected readonly hoveredHostingNode = signal<HostingNode | null>(null);
++  /**
++   * The node chosen by keyboard focus or by a tap. Kept apart from the hover state because a tap
++   * also sends mouseenter and mouseleave, and that mouseleave must not clear the choice.
++   */
++  protected readonly selectedHostingNode = signal<HostingNode | null>(null);
++  /** The node whose paths and card are highlighted: the hovered one, else the selected one. */
++  protected readonly activeHostingNode = computed(() => this.hoveredHostingNode() ?? this.selectedHostingNode());
+ }
+diff --git a/frontend/src/app/sections/playground/architecture/architecture.css b/frontend/src/app/sections/playground/architecture/architecture.css
+index 5b62b05..c674267 100644
+--- a/frontend/src/app/sections/playground/architecture/architecture.css
++++ b/frontend/src/app/sections/playground/architecture/architecture.css
+@@ -27,3 +27,11 @@
+   font-size: 0.85rem;
+   line-height: 1.4;
+ }
++
++/* Node highlight. Scoped to this diagram: as a shared rule it also recoloured the badges and icons
++   inside the hosting diagram's nodes. */
++.arch-node:hover circle,
++.arch-node:hover rect {
++  fill: var(--color-primary-glow);
++  stroke: var(--text-header);
++}
+diff --git a/frontend/src/app/sections/playground/architecture/architecture.html b/frontend/src/app/sections/playground/architecture/architecture.html
+index 7462bf1..ff79358 100644
+--- a/frontend/src/app/sections/playground/architecture/architecture.html
++++ b/frontend/src/app/sections/playground/architecture/architecture.html
+@@ -1,12 +1,13 @@
+         <!-- Widget 1: System Architecture Diagram -->
+         <div *ngIf="active()">
+           <div style="text-align: center; margin-bottom: 1.5rem;">
+-            <p style="color: var(--text-secondary); font-size: 0.95rem;">Hover over nodes to inspect the cloud-native microservices flow</p>
++            <p style="color: var(--text-secondary); font-size: 0.95rem;">A cloud-native microservices flow. Each component is described below the diagram.</p>
+           </div>
+           
+-          <div class="arch-diagram-wrapper">
++          <!-- Scrolls sideways on narrow screens; focusable so the keyboard can scroll it in every browser. -->
++          <div class="arch-diagram-wrapper" tabindex="0" role="group" aria-label="Application flow diagram">
+             <!-- Animated SVG Flow: Application Flow -->
+-            <svg viewBox="0 0 800 240" fill="none" xmlns="http://www.w3.org/2000/svg" class="arch-svg">
++            <svg viewBox="0 0 800 240" fill="none" xmlns="http://www.w3.org/2000/svg" class="arch-svg" role="img" aria-label="Application flow: Route 53 DNS, to an AWS load balancer, to Spring Boot services, to Kafka, which feeds Aurora PostgreSQL and an Iceberg lake on S3">
+               <!-- Grid Connectors (Paths) -->
+               <path d="M70 120 H180" stroke="var(--color-primary)" stroke-width="2" class="flow-path" />
+               <path d="M220 120 H340" stroke="var(--color-primary)" stroke-width="2" class="flow-path" />
+@@ -18,21 +19,21 @@
+ 
+               <!-- Nodes Graphic -->
+               <!-- DNS (Route 53) -->
+-              <g class="arch-node" tabindex="0">
++              <g class="arch-node" aria-hidden="true">
+                 <circle cx="50" cy="120" r="24" fill="var(--bg-secondary)" stroke="var(--color-primary)" stroke-width="2"/>
+                 <text x="50" y="124" fill="var(--text-header)" font-size="10" text-anchor="middle" font-family="monospace">DNS</text>
+                 <title>Route 53: Routes client domains to healthy load balancer endpoints.</title>
+               </g>
+ 
+               <!-- ALB (Load Balancer) -->
+-              <g class="arch-node" tabindex="0">
++              <g class="arch-node" aria-hidden="true">
+                 <circle cx="200" cy="120" r="24" fill="var(--bg-secondary)" stroke="var(--color-primary)" stroke-width="2"/>
+                 <text x="200" y="124" fill="var(--text-header)" font-size="10" text-anchor="middle" font-family="monospace">ALB</text>
+                 <title>AWS ALB: Distributes HTTP requests across cluster containers.</title>
+               </g>
+ 
+               <!-- Spring Boot Microservices -->
+-              <g class="arch-node" tabindex="0">
++              <g class="arch-node" aria-hidden="true">
+                 <rect x="340" y="96" width="76" height="48" rx="6" fill="var(--bg-secondary)" stroke="var(--color-primary)" stroke-width="2"/>
+                 <text x="378" y="120" fill="var(--text-header)" font-size="9" text-anchor="middle" font-family="monospace">Spring Boot</text>
+                 <text x="378" y="132" fill="var(--text-secondary)" font-size="8" text-anchor="middle" font-family="monospace">API App</text>
+@@ -40,7 +41,7 @@
+               </g>
+ 
+               <!-- Apache Kafka -->
+-              <g class="arch-node" tabindex="0">
++              <g class="arch-node" aria-hidden="true">
+                 <rect x="500" y="96" width="76" height="48" rx="6" fill="var(--bg-secondary)" stroke="var(--color-primary)" stroke-width="2"/>
+                 <text x="538" y="120" fill="var(--text-header)" font-size="9" text-anchor="middle" font-family="monospace">Kafka</text>
+                 <text x="538" y="132" fill="var(--text-secondary)" font-size="8" text-anchor="middle" font-family="monospace">Stream</text>
+@@ -48,7 +49,7 @@
+               </g>
+ 
+               <!-- Database -->
+-              <g class="arch-node" tabindex="0">
++              <g class="arch-node" aria-hidden="true">
+                 <rect x="630" y="36" width="86" height="48" rx="6" fill="var(--bg-secondary)" stroke="var(--color-primary)" stroke-width="2"/>
+                 <text x="673" y="60" fill="var(--text-header)" font-size="9" text-anchor="middle" font-family="monospace">PostgreSQL</text>
+                 <text x="673" y="72" fill="var(--text-secondary)" font-size="8" text-anchor="middle" font-family="monospace">Aurora</text>
+@@ -56,7 +57,7 @@
+               </g>
+ 
+               <!-- AWS S3 Lakehouse -->
+-              <g class="arch-node" tabindex="0">
++              <g class="arch-node" aria-hidden="true">
+                 <rect x="630" y="156" width="86" height="48" rx="6" fill="var(--bg-secondary)" stroke="var(--color-secondary)" stroke-width="2"/>
+                 <text x="673" y="180" fill="var(--text-header)" font-size="9" text-anchor="middle" font-family="monospace">Iceberg Lake</text>
+                 <text x="673" y="192" fill="var(--text-secondary)" font-size="8" text-anchor="middle" font-family="monospace">AWS S3</text>
+@@ -67,10 +68,26 @@
+ 
+           <!-- Hotspot Explanations -->
+           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1.5rem;">
++            <div class="arch-card">
++              <h5>Route 53 DNS</h5>
++              <p>Routes client domains to healthy load balancer endpoints.</p>
++            </div>
++            <div class="arch-card">
++              <h5>AWS Load Balancer</h5>
++              <p>Distributes HTTP requests across cluster containers.</p>
++            </div>
++            <div class="arch-card">
++              <h5>Spring Boot Services</h5>
++              <p>Java &amp; Spring Boot application microservices running on AWS ECS.</p>
++            </div>
+             <div class="arch-card">
+               <h5>Event Streaming</h5>
+               <p>Kafka topic streams decoupled payloads to databases asynchronously to prevent transaction bottlenecks.</p>
+             </div>
++            <div class="arch-card">
++              <h5>Aurora PostgreSQL</h5>
++              <p>Highly available relational database clustered across regions.</p>
++            </div>
+             <div class="arch-card alt">
+               <h5>Iceberg Lakehouse</h5>
+               <p>Saves logs directly to S3. Apache Iceberg table format reduces query scans, saving cloud budget.</p>
+diff --git a/frontend/src/app/sections/playground/architecture/architecture.spec.ts b/frontend/src/app/sections/playground/architecture/architecture.spec.ts
+new file mode 100644
+index 0000000..98608ec
+--- /dev/null
++++ b/frontend/src/app/sections/playground/architecture/architecture.spec.ts
+@@ -0,0 +1,45 @@
++import { TestBed } from '@angular/core/testing';
++import { Architecture } from './architecture';
++
++describe('Architecture', () => {
++  async function render(): Promise<HTMLElement> {
++    await TestBed.configureTestingModule({ imports: [Architecture] }).compileComponents();
++    const fixture = TestBed.createComponent(Architecture);
++    fixture.componentRef.setInput('active', true);
++    await fixture.whenStable();
++    return fixture.nativeElement as HTMLElement;
++  }
++
++  it('should present the diagram as one named image with no tab stops inside', async () => {
++    const el = await render();
++    const svg = el.querySelector('svg.arch-svg')!;
++
++    expect(svg.getAttribute('role')).toBe('img');
++    expect(svg.getAttribute('aria-label')).toContain('Route 53');
++    expect(svg.querySelectorAll('[tabindex]').length).toBe(0);
++    // The scrolling wrapper is the one tab stop, so a keyboard can scroll the diagram on a narrow screen
++    expect(el.querySelector('.arch-diagram-wrapper')?.getAttribute('tabindex')).toBe('0');
++    expect(el.querySelector('.arch-diagram-wrapper')?.getAttribute('aria-label')).toBeTruthy();
++    const drawnNodes = Array.from(svg.querySelectorAll('g.arch-node'));
++    expect(drawnNodes.length).toBe(6);
++    expect(drawnNodes.every(node => node.getAttribute('aria-hidden') === 'true')).toBe(true);
++  });
++
++  it('should describe every node of the diagram in visible text', async () => {
++    const el = await render();
++    const tooltips = Array.from(el.querySelectorAll('svg.arch-svg title')).map(title => title.textContent ?? '');
++    const cardText = Array.from(el.querySelectorAll('.arch-card')).map(card => card.textContent ?? '').join(' ');
++
++    expect(el.querySelectorAll('.arch-card').length).toBe(6);
++    for (const name of ['Route 53', 'Load Balancer', 'Spring Boot', 'Kafka', 'Aurora', 'Iceberg']) {
++      expect(cardText).toContain(name);
++    }
++    expect(tooltips.length).toBe(6);
++  });
++
++  it('should not tell visitors that the diagram needs a mouse', async () => {
++    const el = await render();
++
++    expect(el.textContent).not.toMatch(/Hover over/i);
++  });
++});
+diff --git a/frontend/src/styles.css b/frontend/src/styles.css
+index e10b891..871eb1e 100644
+--- a/frontend/src/styles.css
++++ b/frontend/src/styles.css
+@@ -315,6 +315,19 @@ body.modal-active {
+   box-shadow: 0 8px 20px var(--btn-primary-hover-shadow);
+ }
+ 
++/* For text that only screen readers need */
++.sr-only {
++  position: absolute;
++  width: 1px;
++  height: 1px;
++  margin: -1px;
++  padding: 0;
++  overflow: hidden;
++  clip-path: inset(50%);
++  white-space: nowrap;
++  border: 0;
++}
++
+ /* Sections General */
+ section {
+   padding: 5rem 0;
+@@ -429,6 +442,9 @@ section {
+   cursor: help;
+   transition: transform var(--transition-fast);
+   outline: none;
++  /* Scale each node about its own centre; SVG elements default to the corner of the drawing. */
++  transform-box: fill-box;
++  transform-origin: center;
+ }
+ 
+ .arch-node:hover, .arch-node:focus {
+@@ -439,20 +455,6 @@ section {
+   transition: var(--transition-fast);
+ }
+ 
+-.arch-node:hover circle, .arch-node:focus circle {
+-  fill: var(--color-primary-glow);
+-  stroke: #ffffff;
+-}
+-
+-.arch-node:hover rect, .arch-node:focus rect {
+-  fill: var(--color-primary-glow);
+-  stroke: #ffffff;
+-}
+-
+-.arch-node.alt:hover rect, .arch-node.alt:focus rect {
+-  fill: var(--color-secondary-glow);
+-}
+-
+ .flow-path {
+   stroke-dasharray: 8;
+   animation: march 30s linear infinite;
