@@ -93,9 +93,9 @@ Rollout order (run from `iac/`, and always pass `--profile personal` to `cdk syn
 1. Deploy the OIDC stack locally (`cd iac && npx cdk deploy PortfolioOidcStack --profile personal`). From this point until step 5, the frontend pipeline on `main` cannot deploy; the live site is unaffected.
 2. Bootstrap once from `iac/` using the restricted bootstrap template:
    ```bash
-   npx cdk bootstrap aws://891377078590/ap-south-1 --qualifier portfolio --toolkit-stack-name CDKToolkitPortfolio --template bootstrap/portfolio-bootstrap.yaml --cloudformation-execution-policies "$CDK_EXEC_POLICY_ARN" --profile personal
+   npx cdk bootstrap aws://891377078590/ap-south-1 --qualifier portfolio --toolkit-stack-name CDKToolkitPortfolio --template bootstrap/portfolio-bootstrap.yaml --cloudformation-execution-policies "${CDK_EXEC_POLICY_ARN:?set it from the CdkExecPolicyArn stack output}" --profile personal
    ```
-   (`CDK_EXEC_POLICY_ARN` comes from the `CdkExecPolicyArn` stack output.)
+   (`CDK_EXEC_POLICY_ARN` comes from the `CdkExecPolicyArn` stack output. The `:?` stops the command if it is unset or empty.)
 3. One-time: attach `CdkResourceBoundaryArn` to the existing `BucketDeployment` role. Use `aws cloudformation describe-stack-resources --stack-name PortfolioStack` to find the `AWS::IAM::Role` physical ID, then run `aws iam put-role-permissions-boundary --role-name "$ROLE_NAME" --permissions-boundary "$CDK_RESOURCE_BOUNDARY_ARN" --profile personal`.
 4. **Test the restricted path locally:** `cd iac && npx cdk deploy PortfolioStack --profile personal --no-previous-parameters`. This stores the new `/cdk-bootstrap/portfolio/version` path on the stack, so later CI deploys keep it.
    > [!NOTE]
