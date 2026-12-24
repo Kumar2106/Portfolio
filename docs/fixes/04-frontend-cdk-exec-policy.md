@@ -65,7 +65,7 @@ CDK does its work through the bootstrap roles, so the frontend role only needs t
 Add a section, "Frontend CDK bootstrap (qualifier `portfolio`)", with this rollout. **Order matters:**
 1. Deploy the OIDC stack locally: `cd iac && npx cdk deploy PortfolioOidcStack --profile personal`. From this point until step 4, the frontend pipeline on `main` can't deploy. The live site isn't affected.
 2. Bootstrap once:
-   `npx cdk bootstrap aws://891377078590/ap-south-1 --qualifier portfolio --toolkit-stack-name CDKToolkitPortfolio --cloudformation-execution-policies "$CDK_EXEC_POLICY_ARN" --profile personal`
+   `npx cdk bootstrap aws://891377078590/ap-south-1 --qualifier portfolio --toolkit-stack-name CDKToolkitPortfolio --cloudformation-execution-policies "${CDK_EXEC_POLICY_ARN:?set it from the CdkExecPolicyArn stack output}" --profile personal`
    (`CDK_EXEC_POLICY_ARN` comes from the `CdkExecPolicyArn` output.)
 3. One-time: attach the boundary to the existing BucketDeployment role (the same chicken-and-egg problem as fix #3). Use `aws cloudformation describe-stack-resources --stack-name PortfolioStack` to find the `AWS::IAM::Role`, then `aws iam put-role-permissions-boundary` with `CdkResourceBoundaryArn`.
 4. Merge. The frontend pipeline now deploys through `cdk-portfolio-*` roles.

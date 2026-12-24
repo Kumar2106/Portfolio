@@ -22,7 +22,7 @@
 
 The prototype is saved with this spec:
 - `docs/fixes/reference/15-patches/pr1.patch` to `pr5.patch`: the exact diffs, tests included. They were made against `main` at `3e5965a` (identical `frontend/` tree).
-- `docs/fixes/reference/15-tools/`: the headless Chrome probes used to measure everything (see "Probes" at the end).
+- `docs/fixes/reference/15-tools/`: the headless Chrome probes used to measure everything (see "Probes" at the end). They are saved with a `.txt` suffix, so the script commands below need a copy with the suffix removed.
 
 **Implementing a part means:** create the branch from the latest `main`, `git apply docs/fixes/reference/15-patches/prN.patch`, read the diff against this spec, run that part's "Done when" checks, and commit. If a patch no longer applies, make the same change by hand from the description here.
 
