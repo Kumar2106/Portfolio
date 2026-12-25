@@ -133,6 +133,42 @@ describe('GET /status', () => {
     expect(services['rangmaati']).toMatchObject({ up: true });
   });
 
+  it('should check the services in parallel, so two hanging ones still take 3 seconds', async () => {
+    fetchMock.mockImplementation(
+      (_input, init) =>
+        new Promise((_resolve, reject) =>
+          init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))),
+        ),
+    );
+    const get = await loadHandler();
+    let done = false;
+    const pending = get().finally(() => (done = true));
+
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(done).toBe(true);
+    const services = byId((await pending).body);
+    expect(services['desi-tongue']).toMatchObject({ up: false });
+    expect(services['rangmaati']).toMatchObject({ up: false });
+  });
+
+  it('should report how long each service took to answer', async () => {
+    fetchMock.mockImplementation(
+      (input) =>
+        new Promise((resolve) =>
+          setTimeout(() => resolve(new Response(null)), String(input) === DESI ? 250 : 40),
+        ),
+    );
+    const get = await loadHandler();
+    const pending = get();
+
+    await vi.advanceTimersByTimeAsync(250);
+
+    const services = byId((await pending).body);
+    expect(services['desi-tongue']).toMatchObject({ latencyMs: 250 });
+    expect(services['rangmaati']).toMatchObject({ latencyMs: 40 });
+  });
+
   it('should reuse results for 60 seconds, then check again', async () => {
     answer({ [DESI]: 200, [RANGMAATI]: 200 });
     const get = await loadHandler();
