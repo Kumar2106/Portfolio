@@ -1,0 +1,5 @@
+import { start } from './lib.mjs'; const p = await start(process.argv[2]); await p.load({ w: 375, h: 812 });
+console.log('auditor D1 shorthand valid after var() substitution:', await p.ev(`CSS.supports('transition','opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.3s cubic-bezier(0.4, 0, 0.2, 1)')`));
+console.log('injected as written -> computed transition on nav:', await p.ev(`(()=>{const s=document.createElement('style');s.textContent='@media (max-width:768px){header nav{visibility:hidden;transition: opacity var(--transition-normal), transform var(--transition-normal), visibility 0s linear var(--transition-normal) !important;}}';document.head.appendChild(s);const c=getComputedStyle(document.querySelector('header nav'));return c.transitionProperty+' | '+c.transitionDuration+' | '+c.transitionDelay})()`));
+console.log('plan version valid:', await p.ev(`CSS.supports('transition','opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.3s cubic-bezier(0.4, 0, 0.2, 1)')`), '| color-mix supported:', await p.ev(`CSS.supports('background','color-mix(in srgb, #070a13 98%, transparent)')`));
+await p.stop();

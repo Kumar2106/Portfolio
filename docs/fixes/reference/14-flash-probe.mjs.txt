@@ -1,0 +1,96 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { spawn } from 'node:child_process';
+import os from 'node:os';
+
+const [,, dist, cssDelay = '1500', jsDelay = '3000'] = process.argv;
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
+const server = http.createServer((req, res) => {
+  const url = req.url.split('?')[0];
+  if (url === '/blank.html') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<!doctype html><title>b</title>'); }
+  const file = path.join(dist, url === '/' ? 'index.html' : url);
+  const delay = url.endsWith('.css') ? +cssDelay : url.endsWith('.js') ? +jsDelay : 0;
+  setTimeout(() => {
+    fs.readFile(file, (err, data) => {
+      if (err) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+      res.end(data);
+    });
+  }, delay);
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const origin = `http://127.0.0.1:${server.address().port}`;
+
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'probe-'));
+const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
+  '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--window-size=800,600', 'about:blank',
+], { stdio: ['ignore', 'ignore', 'pipe'] });
+const wsUrl = await new Promise(resolve => {
+  let buf = '';
+  chrome.stderr.on('data', d => { buf += d; const m = buf.match(/DevTools listening on (ws:\S+)/); if (m) resolve(m[1]); });
+});
+const port = new URL(wsUrl).port;
+const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
+await new Promise(r => ws.addEventListener('open', r));
+let id = 0; const pending = new Map();
+ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } });
+const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, m => { if (m.error) console.log('CDP error', method, m.error.message); r(m.result); }); ws.send(JSON.stringify({ id: i, method, params })); });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const evalJs = async expr => (await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })).result.value;
+
+function pixel(b64) {
+  const png = Buffer.from(b64, 'base64'); let off = 8; const idat = []; let colorType = 6;
+  while (off < png.length) { const len = png.readUInt32BE(off); const type = png.toString('ascii', off + 4, off + 8);
+    if (type === 'IHDR') colorType = png[off + 8 + 9];
+    if (type === 'IDAT') idat.push(png.subarray(off + 8, off + 8 + len)); off += 12 + len; }
+  const raw = zlib.inflateSync(Buffer.concat(idat));
+  return '#' + [raw[1], raw[2], raw[3]].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+const shot = async () => pixel((await send('Page.captureScreenshot', { format: 'png', clip: { x: 3, y: 3, width: 1, height: 1, scale: 1 } })).data);
+
+await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
+await send('Network.setBlockedURLs', { urls: ['*fonts.googleapis.com*', '*fonts.gstatic.com*'] });
+await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+  window.__tr = []; document.addEventListener('transitionrun', e => { if (e.target === document.body) window.__tr.push(e.propertyName + '@' + Math.round(performance.now())); }, true);
+  window.__paint = []; new PerformanceObserver(l => l.getEntries().forEach(e => window.__paint.push(e.name + '@' + Math.round(e.startTime)))).observe({ type: 'paint', buffered: true });` });
+
+const scenarios = [
+  { name: 'first visit, OS light', os: 'light', saved: null, expect: 'light' },
+  { name: 'first visit, OS dark', os: 'dark', saved: null, expect: 'dark' },
+  { name: 'saved dark, OS light', os: 'light', saved: 'dark', expect: 'dark' },
+  { name: 'saved light, OS dark', os: 'dark', saved: 'light', expect: 'light' },
+];
+for (const s of scenarios) {
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: s.os }] });
+  await send('Page.navigate', { url: origin + '/blank.html' }); await sleep(300);
+  await evalJs(s.saved ? `localStorage.setItem('user-theme', '${s.saved}')` : `localStorage.clear()`);
+  const t0 = Date.now();
+  send('Page.navigate', { url: origin + '/' });
+  const samples = [];
+  while (Date.now() - t0 < +jsDelay + 1500) { await sleep(200); const c = await shot(); samples.push([Date.now() - t0, c]); }
+  // collapse runs of identical colours
+  const runs = []; for (const [t, c] of samples) { if (!runs.length || runs.at(-1).c !== c) runs.push({ c, from: t }); }
+  const info = await evalJs(`JSON.stringify({ cls: document.body.className, html: document.documentElement.className, bg: getComputedStyle(document.body).backgroundColor, tr: window.__tr, paint: window.__paint, saved: localStorage.getItem('user-theme'), prompt: !!document.querySelector('app-theme-prompt,.theme-prompt-overlay'), h1: !!document.querySelector('h1') })`);
+  console.log(`\n[${s.name}] expect ${s.expect}`); console.log('  top-left pixel over time:', runs.map(r => `${r.c} from ~${r.from}ms`).join(' -> ')); console.log('  end state:', info);
+}
+
+// Behaviour after boot: live OS change, toggle, persistence
+await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
+await send('Page.navigate', { url: origin + '/blank.html' }); await sleep(300); await evalJs(`localStorage.clear()`);
+await send('Page.navigate', { url: origin + '/' }); await sleep(+jsDelay + 1200);
+const state = () => evalJs(`JSON.stringify({ cls: document.body.className, html: document.documentElement.className, saved: localStorage.getItem('user-theme') })`);
+console.log('\n[behaviour] booted, OS dark, nothing saved:', await state());
+await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] }); await sleep(300);
+console.log('  OS switched to light:', await state());
+await evalJs(`document.querySelector('button.theme-toggle').click()`); await sleep(300);
+console.log('  header toggle clicked:', await state());
+await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await sleep(200);
+await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] }); await sleep(300);
+console.log('  OS switched dark then light again:', await state());
+await send('Page.reload'); await sleep(+jsDelay + 1200);
+console.log('  after reload (OS light):', await state());
+
+ws.close(); chrome.kill(); server.close(); await sleep(300); fs.rmSync(profile, { recursive: true, force: true });

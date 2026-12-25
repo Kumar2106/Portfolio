@@ -1,0 +1,567 @@
+diff --git a/frontend/src/app/app.spec.ts b/frontend/src/app/app.spec.ts
+index 85e4cc0..f5de09d 100644
+--- a/frontend/src/app/app.spec.ts
++++ b/frontend/src/app/app.spec.ts
+@@ -94,4 +94,38 @@ describe('App', () => {
+     await fixture.whenStable();
+     expect(covered.map(el => el.hasAttribute('inert'))).toEqual([false, false]);
+   });
++
++  it('should hide every decorative SVG from assistive technology and name the two diagrams', async () => {
++    const fixture = TestBed.createComponent(App);
++    await fixture.whenStable();
++    const compiled = fixture.nativeElement as HTMLElement;
++    const seen = new Set<string>();
++    const unlabelled: string[] = [];
++
++    const check = () => {
++      for (const svg of Array.from(compiled.querySelectorAll('svg'))) {
++        const hidden = svg.getAttribute('aria-hidden') === 'true';
++        const named = !!svg.getAttribute('role') && (svg.hasAttribute('aria-label') || svg.hasAttribute('aria-labelledby'));
++        if (!hidden && !named) {
++          unlabelled.push(svg.outerHTML.slice(0, 80));
++        }
++        if (named) {
++          seen.add(svg.getAttribute('role')!);
++        }
++      }
++    };
++
++    // Each tab renders its own icons, so visit them all
++    const tabs = Array.from(compiled.querySelectorAll<HTMLButtonElement>('.tab-btn'));
++    expect(tabs.length).toBe(9);
++    check();
++    for (const tab of tabs) {
++      tab.click();
++      await fixture.whenStable();
++      check();
++    }
++
++    expect(unlabelled).toEqual([]);
++    expect([...seen].sort()).toEqual(['group', 'img']);
++  });
+ });
+diff --git a/frontend/src/app/sections/certifications/certifications.html b/frontend/src/app/sections/certifications/certifications.html
+index 3fb7ae4..f3d16fb 100644
+--- a/frontend/src/app/sections/certifications/certifications.html
++++ b/frontend/src/app/sections/certifications/certifications.html
+@@ -10,7 +10,7 @@
+       <a href="https://www.credly.com/earner/earned/share/642f45ad-dbbb-4c00-98bf-c924be310cbd" target="_blank" rel="noopener" class="cert-card">
+         <div>
+           <div class="cert-icon">
+-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
++            <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+           </div>
+           <h3 class="cert-title">AWS Certified Solutions Architect – Associate</h3>
+         </div>
+@@ -18,7 +18,7 @@
+           <span class="cert-issuer">Amazon Web Services</span>
+           <span class="cert-verify">
+             Verify Badge
+-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
++            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+           </span>
+         </div>
+       </a>
+@@ -27,7 +27,7 @@
+       <div class="cert-card">
+         <div>
+           <div class="cert-icon">
+-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
++            <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+           </div>
+           <h3 class="cert-title">Android P with Machine Learning Apps</h3>
+         </div>
+@@ -38,7 +38,7 @@
+       <div class="cert-card">
+         <div>
+           <div class="cert-icon">
+-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
++            <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+           </div>
+           <h3 class="cert-title">Dart Programming Language</h3>
+         </div>
+@@ -49,7 +49,7 @@
+       <div class="cert-card">
+         <div>
+           <div class="cert-icon">
+-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
++            <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+           </div>
+           <h3 class="cert-title">React Native Design & Architecture</h3>
+         </div>
+@@ -60,7 +60,7 @@
+       <div class="cert-card">
+         <div>
+           <div class="cert-icon">
+-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="15" x2="23" y2="15"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="15" x2="4" y2="15"></line></svg>
++            <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="15" x2="23" y2="15"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="15" x2="4" y2="15"></line></svg>
+           </div>
+           <h3 class="cert-title">NDG Linux Unhatched</h3>
+         </div>
+diff --git a/frontend/src/app/sections/contact/contact.html b/frontend/src/app/sections/contact/contact.html
+index babb75b..339bacb 100644
+--- a/frontend/src/app/sections/contact/contact.html
++++ b/frontend/src/app/sections/contact/contact.html
+@@ -16,7 +16,7 @@
+           <!-- Email -->
+           <div class="contact-method-item">
+             <div class="method-icon">
+-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
++              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+             </div>
+             <div class="method-details">
+               <h4>Email</h4>
+@@ -27,7 +27,7 @@
+           <!-- Phone -->
+           <div class="contact-method-item">
+             <div class="method-icon">
+-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
++              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+             </div>
+             <div class="method-details">
+               <h4>Phone</h4>
+@@ -38,7 +38,7 @@
+           <!-- WhatsApp -->
+           <div class="contact-method-item">
+             <div class="method-icon" style="color: #25d366;">
+-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
++              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+             </div>
+             <div class="method-details">
+               <h4>WhatsApp</h4>
+@@ -49,7 +49,7 @@
+           <!-- LinkedIn -->
+           <div class="contact-method-item">
+             <div class="method-icon">
+-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>
++              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>
+             </div>
+             <div class="method-details">
+               <h4>LinkedIn</h4>
+@@ -63,7 +63,7 @@
+       <div>
+         @if (formStatus() === 'success') {
+           <div class="form-success-alert">
+-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
++            <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+             <h3>Message Sent Successfully!</h3>
+             <p>Thank you for reaching out. I'll get back to you as soon as possible.</p>
+           </div>
+diff --git a/frontend/src/app/sections/hero/hero.html b/frontend/src/app/sections/hero/hero.html
+index bb3a7a9..94d02e6 100644
+--- a/frontend/src/app/sections/hero/hero.html
++++ b/frontend/src/app/sections/hero/hero.html
+@@ -11,7 +11,7 @@
+       <div class="hero-actions">
+         <a href="#experience" class="btn btn-primary">
+           View Work
+-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
++          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+         </a>
+         <a href="#contact" class="btn btn-secondary">Contact Me</a>
+       </div>
+diff --git a/frontend/src/app/sections/hosting/hosting.html b/frontend/src/app/sections/hosting/hosting.html
+index f3c8018..923c6f5 100644
+--- a/frontend/src/app/sections/hosting/hosting.html
++++ b/frontend/src/app/sections/hosting/hosting.html
+@@ -65,7 +65,7 @@
+             <rect x="40" y="100" width="100" height="90" rx="8" class="node-bg" />
+             <!-- Laptop Icon -->
+             <g transform="translate(78, 112)" class="node-icon">
+-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
++              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                 <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                 <line x1="8" y1="21" x2="16" y2="21" />
+                 <line x1="12" y1="17" x2="12" y2="21" />
+@@ -90,7 +90,7 @@
+             <rect x="210" y="20" width="100" height="90" rx="8" class="node-bg" />
+             <!-- Globe/DNS Icon -->
+             <g transform="translate(248, 32)" class="node-icon">
+-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
++              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                 <circle cx="12" cy="12" r="10" />
+                 <line x1="2" y1="12" x2="22" y2="12" />
+                 <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+@@ -118,7 +118,7 @@
+             <rect x="380" y="100" width="110" height="90" rx="8" class="node-bg" />
+             <!-- CloudFront CDN Icon -->
+             <g transform="translate(423, 112)" class="node-icon">
+-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
++              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                 <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                 <path d="M2 17l10 5 10-5" />
+                 <path d="M2 12l10 5 10-5" />
+@@ -146,7 +146,7 @@
+             <rect x="380" y="210" width="110" height="80" rx="8" class="node-bg" />
+             <!-- Shield/Lock Icon -->
+             <g transform="translate(423, 220)" class="node-icon">
+-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
++              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                 <rect x="9" y="11" width="6" height="5" rx="1" fill="currentColor" opacity="0.3" />
+                 <path d="M10 11V9a2 2 0 0 1 4 0v2" />
+@@ -174,7 +174,7 @@
+             <rect x="640" y="100" width="110" height="90" rx="8" class="node-bg" />
+             <!-- S3 Bucket Icon -->
+             <g transform="translate(683, 112)" class="node-icon">
+-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
++              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                 <ellipse cx="12" cy="5" rx="9" ry="3" />
+                 <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+                 <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3" />
+@@ -197,7 +197,7 @@
+              (mouseenter)="hoveredHostingNode.set('client')"
+              (mouseleave)="hoveredHostingNode.set(null)">
+           <h4>
+-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
++            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+             User Browser
+           </h4>
+           <p>Initiates a secure connection to https://aditya.weinventify.com. Receives static assets cached globally for sub-second page rendering times.</p>
+@@ -209,7 +209,7 @@
+              (mouseenter)="hoveredHostingNode.set('route53')"
+              (mouseleave)="hoveredHostingNode.set(null)">
+           <h4>
+-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
++            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+             Route 53 DNS
+           </h4>
+           <p>Resolves the custom subdomain aditya.weinventify.com using AWS's highly-available DNS, routing traffic directly to CloudFront via CNAME/Alias records.</p>
+@@ -221,7 +221,7 @@
+              (mouseenter)="hoveredHostingNode.set('cloudfront')"
+              (mouseleave)="hoveredHostingNode.set(null)">
+           <h4>
+-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
++            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+             CloudFront CDN
+           </h4>
+           <p>Caches website files at edge locations globally. Minimizes latency to near-zero, offloads origin requests, and mitigates DDoS attacks at the edge.</p>
+@@ -233,7 +233,7 @@
+              (mouseenter)="hoveredHostingNode.set('acm')"
+              (mouseleave)="hoveredHostingNode.set(null)">
+           <h4>
+-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
++            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+             AWS ACM
+           </h4>
+           <p>Automatically manages and provisions the SSL/TLS certificate used by CloudFront, ensuring all page transactions are encrypted via secure HTTPS.</p>
+@@ -245,7 +245,7 @@
+              (mouseenter)="hoveredHostingNode.set('s3')"
+              (mouseleave)="hoveredHostingNode.set(null)">
+           <h4>
+-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
++            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+             Amazon S3 Bucket
+           </h4>
+           <p>Stores the built Angular SPA bundle. All public read access is disabled; files can only be read by CloudFront using secure Origin Access Control (OAC).</p>
+diff --git a/frontend/src/app/sections/playground/api-client/api-client.html b/frontend/src/app/sections/playground/api-client/api-client.html
+index 3525863..2d4d227 100644
+--- a/frontend/src/app/sections/playground/api-client/api-client.html
++++ b/frontend/src/app/sections/playground/api-client/api-client.html
+@@ -3,7 +3,7 @@
+           <!-- URL Request Bar -->
+           <div class="api-request-bar">
+             <span class="api-method">GET</span>
+-            <select [ngModel]="apiEndpoint()" (ngModelChange)="apiEndpoint.set($event); updateApiResponse()" class="api-select">
++            <select aria-label="API endpoint" [ngModel]="apiEndpoint()" (ngModelChange)="apiEndpoint.set($event); updateApiResponse()" class="api-select">
+               <option value="/api/v1/profile">/api/v1/profile</option>
+               <option value="/api/v1/skills">/api/v1/skills</option>
+               <option value="/api/v1/experience">/api/v1/experience</option>
+diff --git a/frontend/src/app/sections/playground/api-client/api-client.spec.ts b/frontend/src/app/sections/playground/api-client/api-client.spec.ts
+index d4ef2e0..565c2f5 100644
+--- a/frontend/src/app/sections/playground/api-client/api-client.spec.ts
++++ b/frontend/src/app/sections/playground/api-client/api-client.spec.ts
+@@ -17,4 +17,14 @@ describe('ApiClient', () => {
+ 
+     expect(JSON.parse(client['apiResponse']())).toEqual(API_RESPONSES['/api/v1/skills']);
+   });
++
++  it('should give the endpoint select an accessible name', async () => {
++    const fixture = TestBed.createComponent(ApiClient);
++    fixture.componentRef.setInput('active', true);
++    await fixture.whenStable();
++
++    const select = (fixture.nativeElement as HTMLElement).querySelector('select');
++
++    expect(select?.getAttribute('aria-label')).toBe('API endpoint');
++  });
+ });
+diff --git a/frontend/src/app/sections/playground/calculator/calculator.html b/frontend/src/app/sections/playground/calculator/calculator.html
+index 7e6fbf9..ac3f707 100644
+--- a/frontend/src/app/sections/playground/calculator/calculator.html
++++ b/frontend/src/app/sections/playground/calculator/calculator.html
+@@ -8,28 +8,28 @@
+               <!-- EC2 Sliders -->
+               <div class="range-group">
+                 <div class="range-header">
+-                  <span>EC2 Instances</span>
++                  <span id="calc-ec2-label">EC2 Instances</span>
+                   <span class="range-val">{{ ec2Instances() }}</span>
+                 </div>
+-                <input type="range" min="1" max="30" [ngModel]="ec2Instances()" (ngModelChange)="ec2Instances.set($event)" class="range-slider">
++                <input type="range" aria-labelledby="calc-ec2-label" min="1" max="30" [ngModel]="ec2Instances()" (ngModelChange)="ec2Instances.set($event)" class="range-slider">
+               </div>
+ 
+               <!-- Storage Sliders -->
+               <div class="range-group">
+                 <div class="range-header">
+-                  <span>S3 Storage (Data Lakehouse)</span>
++                  <span id="calc-s3-label">S3 Storage (Data Lakehouse)</span>
+                   <span class="range-val">{{ s3Storage() }} TB</span>
+                 </div>
+-                <input type="range" min="1" max="100" [ngModel]="s3Storage()" (ngModelChange)="s3Storage.set($event)" class="range-slider">
++                <input type="range" aria-labelledby="calc-s3-label" [attr.aria-valuetext]="s3Storage() + ' TB'" min="1" max="100" [ngModel]="s3Storage()" (ngModelChange)="s3Storage.set($event)" class="range-slider">
+               </div>
+ 
+               <!-- DB Cluster Instances -->
+               <div class="range-group">
+                 <div class="range-header">
+-                  <span>Aurora Database Instances</span>
++                  <span id="calc-aurora-label">Aurora Database Instances</span>
+                   <span class="range-val">{{ auroraInstances() }}</span>
+                 </div>
+-                <input type="range" min="1" max="12" [ngModel]="auroraInstances()" (ngModelChange)="auroraInstances.set($event)" class="range-slider">
++                <input type="range" aria-labelledby="calc-aurora-label" min="1" max="12" [ngModel]="auroraInstances()" (ngModelChange)="auroraInstances.set($event)" class="range-slider">
+               </div>
+             </div>
+ 
+diff --git a/frontend/src/app/sections/playground/calculator/calculator.spec.ts b/frontend/src/app/sections/playground/calculator/calculator.spec.ts
+index 52c3c78..625f306 100644
+--- a/frontend/src/app/sections/playground/calculator/calculator.spec.ts
++++ b/frontend/src/app/sections/playground/calculator/calculator.spec.ts
+@@ -24,4 +24,17 @@ describe('Calculator', () => {
+     expect(calculator['unoptimizedCost']()).toBe(260);
+     expect(calculator['annualSavings']()).toBe((260 - Math.round(260 * 0.72)) * 12);
+   });
++
++  it('should name each slider after its visible caption', async () => {
++    const fixture = TestBed.createComponent(Calculator);
++    fixture.componentRef.setInput('active', true);
++    await fixture.whenStable();
++    const el = fixture.nativeElement as HTMLElement;
++    const sliders = Array.from(el.querySelectorAll<HTMLInputElement>('input[type="range"]'));
++
++    const names = sliders.map(slider => el.querySelector(`#${slider.getAttribute('aria-labelledby')}`)?.textContent?.trim());
++
++    expect(names).toEqual(['EC2 Instances', 'S3 Storage (Data Lakehouse)', 'Aurora Database Instances']);
++    expect(sliders[1].getAttribute('aria-valuetext')).toBe('12 TB');
++  });
+ });
+diff --git a/frontend/src/app/sections/tech/tech.html b/frontend/src/app/sections/tech/tech.html
+index b9bb060..8ed3219 100644
+--- a/frontend/src/app/sections/tech/tech.html
++++ b/frontend/src/app/sections/tech/tech.html
+@@ -20,37 +20,37 @@
+       <div *ngSwitchCase="'backend'" class="tech-grid">
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+           </div>
+           <span class="tech-name">Java</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="15"></line><line x1="15" y1="9" x2="9" y2="15"></line></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="15"></line><line x1="15" y1="9" x2="9" y2="15"></line></svg>
+           </div>
+           <span class="tech-name">Spring Boot</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+           </div>
+           <span class="tech-name">Microservices</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
+           </div>
+           <span class="tech-name">REST APIs</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M4 12a8 8 0 018-8v16a8 8 0 01-8-8z"/></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M4 12a8 8 0 018-8v16a8 8 0 01-8-8z"/></svg>
+           </div>
+           <span class="tech-name">Apache Kafka</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+           </div>
+           <span class="tech-name">Redis</span>
+         </div>
+@@ -60,43 +60,43 @@
+       <div *ngSwitchCase="'cloud'" class="tech-grid">
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+           </div>
+           <span class="tech-name">AWS Services</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6"></path></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6"></path></svg>
+           </div>
+           <span class="tech-name">AWS RDS & Aurora</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+           </div>
+           <span class="tech-name">AWS ECS & ECR</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+           </div>
+           <span class="tech-name">AWS Lambda</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+           </div>
+           <span class="tech-name">AWS Glue & DMS</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+           </div>
+           <span class="tech-name">Kubernetes</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+           </div>
+           <span class="tech-name">Docker</span>
+         </div>
+@@ -106,31 +106,31 @@
+       <div *ngSwitchCase="'databases'" class="tech-grid">
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6"></path></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6"></path></svg>
+           </div>
+           <span class="tech-name">PostgreSQL</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6"></path></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6"></path></svg>
+           </div>
+           <span class="tech-name">MongoDB</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6"></path></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6"></path></svg>
+           </div>
+           <span class="tech-name">Apache Iceberg</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6"></path></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6"></path></svg>
+           </div>
+           <span class="tech-name">Amazon Aurora</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6"></path></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6"></path></svg>
+           </div>
+           <span class="tech-name">MS-SQL Server</span>
+         </div>
+@@ -140,19 +140,19 @@
+       <div *ngSwitchCase="'devops'" class="tech-grid">
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 0 1-10 10A10 10 0 0 1 2 12a10 10 0 0 1 10-10 10 10 0 0 1 10 10z"></path><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path><path d="M2 12h20"></path></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 0 1-10 10A10 10 0 0 1 2 12a10 10 0 0 1 10-10 10 10 0 0 1 10 10z"></path><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path><path d="M2 12h20"></path></svg>
+           </div>
+           <span class="tech-name">Jenkins</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+           </div>
+           <span class="tech-name">Terraform</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+           </div>
+           <span class="tech-name">GitHub Actions</span>
+         </div>
+@@ -162,49 +162,49 @@
+       <div *ngSwitchCase="'integrations'" class="tech-grid">
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+           </div>
+           <span class="tech-name">React</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 5.5 20 18 12 22 4 18 2 5.5 12 2"></polygon><polyline points="12 2 12 22"></polyline></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 5.5 20 18 12 22 4 18 2 5.5 12 2"></polygon><polyline points="12 2 12 22"></polyline></svg>
+           </div>
+           <span class="tech-name">Angular</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="14.5 2 22 9.5 14.5 17 7 9.5 14.5 2"></polygon><polygon points="9.5 12 17 19.5 9.5 22 2 14.5 9.5 12"></polygon></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="14.5 2 22 9.5 14.5 17 7 9.5 14.5 2"></polygon><polygon points="9.5 12 17 19.5 9.5 22 2 14.5 9.5 12"></polygon></svg>
+           </div>
+           <span class="tech-name">Flutter</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+           </div>
+           <span class="tech-name">Android Apps</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+           </div>
+           <span class="tech-name">React Native</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2" ry="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2" ry="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+           </div>
+           <span class="tech-name">Razorpay</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
+           </div>
+           <span class="tech-name">Salesforce CRM</span>
+         </div>
+         <div class="tech-item">
+           <div class="tech-icon-wrapper">
+-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
++            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
+           </div>
+           <span class="tech-name">HubSpot API</span>
+         </div>
