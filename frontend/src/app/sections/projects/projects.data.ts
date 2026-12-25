@@ -34,8 +34,8 @@ export const PROJECTS: readonly Project[] = [
       'GitHub Actions OIDC',
     ],
     problems: [
-      'Fixed a SnapStart snapshot failure that no test could catch: a library preloaded classes that weren’t packaged, which only happens during the snapshot.',
-      'Cut cold first requests from about 4–5 s by warming the request path and database code during init.',
+      'Fixed a SnapStart snapshot failure the tests had missed: a library preloaded classes that weren’t packaged, which only happens during the snapshot.',
+      'Cut cold first requests from about 5 s to about 2 s by warming the request path and database code during init and doubling the memory.',
       'Made double booking impossible with Postgres exclusion constraints and idempotent booking requests.',
       'Built GDPR and India DPDP account deletion and data export, including children’s data with parental consent.',
     ],
@@ -45,7 +45,8 @@ export const PROJECTS: readonly Project[] = [
   },
   {
     name: 'Rangmaati Sangrah',
-    pitch: 'A storefront for authentic folk paintings and GI-tagged handicrafts from Bihar.',
+    pitch:
+      'A demo storefront for folk paintings and GI-tagged handicrafts from Bihar, with a sample catalogue.',
     role: 'Solo',
     stack: ['TypeScript', 'AWS Lambda', 'CloudFront', 'Custom domain', 'GitHub Actions OIDC'],
     problems: [
@@ -53,7 +54,7 @@ export const PROJECTS: readonly Project[] = [
       'Fixed the CloudFront API origin path and cache invalidation in the deploy pipeline.',
     ],
     statusId: 'rangmaati',
-    link: { href: 'https://rangmaati-sangrah.weinventify.com', label: 'Live site' },
+    link: { href: 'https://rangmaati-sangrah.weinventify.com', label: 'Live demo' },
     upkeep: 'Oct 2026: moved the storefront to its own domain.',
   },
   {
@@ -92,7 +93,7 @@ export const PROJECTS: readonly Project[] = [
 
 export const ENGINEERING_NOTES: readonly EngineeringNote[] = [
   {
-    title: 'SnapStart: green tests, broken production',
+    title: 'SnapStart: green tests, failed deploy',
     summary:
       'A deploy rolled back because no function version could be published. A startup hook that only runs before a SnapStart snapshot preloaded classes that were not packaged, so tests on a plain JVM never ran it.',
     lesson:

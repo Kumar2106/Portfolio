@@ -176,6 +176,19 @@ describe('Projects', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('should not check again when the tab is shown within a minute of the last check', async () => {
+    reply(answer(true));
+    await create();
+
+    visibility = 'hidden';
+    await settle(10_000);
+    visibility = 'visible';
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('should stop checking once destroyed', async () => {
     reply(answer(true));
     await create();
