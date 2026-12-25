@@ -1,12 +1,10 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
-    "types": ["node"],
+    "module": "node16",
+    "moduleResolution": "node16",
     "lib": [
-      "es2022",
-      "esnext.disposable"
+      "es2022"
     ],
     "declaration": true,
     "strict": true,
@@ -22,6 +20,7 @@
     "inlineSources": true,
     "experimentalDecorators": true,
     "strictPropertyInitialization": false,
+    "types": ["node"],
     "typeRoots": [
       "./node_modules/@types"
     ]
