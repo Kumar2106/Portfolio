@@ -1,0 +1,95 @@
+<!-- Projects Section -->
+<section id="projects" class="container">
+  <div class="section-header">
+    <span class="section-label">// 03. Projects</span>
+    <h2 class="section-title">What I Build & Run</h2>
+  </div>
+
+  <div class="projects-grid">
+    @for (project of projects; track project.name) {
+      <article class="project-card">
+        <div class="project-head">
+          <h3 class="project-name">{{ project.name }}</h3>
+          @if (project.statusId; as statusId) {
+            @if (states().get(statusId); as status) {
+              <span class="status-badge" [attr.data-state]="status.state">
+                <span class="status-dot" aria-hidden="true"></span>{{ status.label }}
+              </span>
+            }
+          }
+        </div>
+        <p class="project-pitch">{{ project.pitch }}</p>
+        @if (project.role) {
+          <p class="project-role">{{ project.role }}</p>
+        }
+        @if (project.stack) {
+          <ul class="project-stack" aria-label="Technology">
+            @for (item of project.stack; track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        }
+        @if (project.problems) {
+          <ul class="project-problems" aria-label="Hard problems solved">
+            @for (problem of project.problems; track problem) {
+              <li>{{ problem }}</li>
+            }
+          </ul>
+        }
+        @if (project.upkeep || project.credit || project.link) {
+          <div class="project-footer">
+            @if (project.credit) {
+              <p class="project-note">{{ project.credit }}</p>
+            }
+            @if (project.upkeep) {
+              <p class="project-note">Upkeep · {{ project.upkeep }}</p>
+            }
+            @if (project.link; as link) {
+              @if (link.href.startsWith('#')) {
+                <a class="project-link" [href]="link.href">{{ link.label }}</a>
+              } @else {
+                <a class="project-link" [href]="link.href" target="_blank" rel="noopener">
+                  {{ link.label }}<span class="sr-only"> for {{ project.name }}</span>
+                </a>
+              }
+            }
+          </div>
+        }
+      </article>
+    }
+  </div>
+
+  <div class="status-board">
+    <h3 class="projects-subtitle">Live status</h3>
+    <p class="status-message" role="status">
+      @if (unavailable()) {
+        Status unavailable
+      }
+    </p>
+    <ul class="status-list">
+      @for (row of rows(); track row.id) {
+        <li class="status-row" [attr.data-state]="row.state">
+          <span class="status-name">
+            <span class="status-dot" aria-hidden="true"></span>{{ row.name }}
+          </span>
+          <span class="status-state">{{ row.label }}</span>
+          <span class="status-detail">{{ row.latency }}</span>
+          <span class="status-detail">{{ row.checked }}</span>
+        </li>
+      }
+    </ul>
+  </div>
+
+  <div class="notes">
+    <h3 class="projects-subtitle">Engineering notes</h3>
+    <div class="notes-grid">
+      @for (note of notes; track note.title) {
+        <article class="note-card">
+          <h4 class="note-title">{{ note.title }}</h4>
+          <p class="note-summary">{{ note.summary }}</p>
+          <p class="note-lesson"><strong>What I learned:</strong> {{ note.lesson }}</p>
+        </article>
+      }
+    </div>
+  </div>
+</section>

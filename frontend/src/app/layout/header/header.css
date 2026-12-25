@@ -97,6 +97,22 @@ header nav ul a:hover {
   text-shadow: 0 0 8px var(--color-primary-glow);
 }
 
+/* Seven links do not fit at the full spacing on a narrow desktop layout (tablets held upright) */
+@media (min-width: 769px) and (max-width: 1000px) {
+  header .nav-wrapper,
+  header nav ul {
+    gap: 0.9rem;
+  }
+
+  header nav ul a {
+    font-size: 0.85rem;
+  }
+
+  header .logo {
+    font-size: 1.05rem;
+  }
+}
+
 @media (max-width: 768px) {
   .mobile-menu-toggle {
     display: flex;

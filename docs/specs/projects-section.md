@@ -32,13 +32,13 @@ Each card has: name, one-line pitch, role, stack chips, 2–3 "hard problems sol
 - Role: Solo, designed, built and deployed.
 - Stack: Angular · Java 21 on AWS Lambda (SnapStart) · PostgreSQL on RDS (IAM auth, Flyway) · AWS CDK · SAM · GitHub Actions OIDC.
 - Problems:
-  - Fixed a SnapStart snapshot failure that no test could catch: a library preloaded classes that weren't packaged, which only happens during the snapshot.
-  - Cut cold first requests from about 4–5 s by warming the request path and database code during init.
+  - Fixed a SnapStart snapshot failure the tests had missed: a library preloaded classes that weren't packaged, which only happens during the snapshot.
+  - Cut cold first requests from about 5 s to about 2 s by warming the request path and database code during init and doubling the memory.
   - Made double booking impossible with Postgres exclusion constraints and idempotent booking requests.
   - Built GDPR and India DPDP account deletion and data export, including children's data with parental consent.
 
 **Rangmaati Sangrah**: https://rangmaati-sangrah.weinventify.com
-- Pitch: A storefront for authentic folk paintings and GI-tagged handicrafts from Bihar.
+- Pitch: A demo storefront for folk paintings and GI-tagged handicrafts from Bihar, with a sample catalogue.
 - Role: Solo.
 - Stack: TypeScript · AWS Lambda · CloudFront · custom domain · GitHub Actions OIDC.
 - Problems: one or two bullets from this repo's git history only (`Kumar2106/mithila-virasat`). If nothing solid is there, use the pitch alone.
@@ -80,7 +80,7 @@ Each card has: name, one-line pitch, role, stack chips, 2–3 "hard problems sol
 
 ## 3. Engineering notes
 Three short cards, each with a title, a 2–3 sentence summary and a "what I learned" line:
-- **SnapStart: green tests, broken production.** Source: desi-tongue PR #21 and #22.
+- **SnapStart: green tests, failed deploy.** Source: desi-tongue PR #21 and #22.
 - **A regex that could hang my Lambda.** Source: Portfolio commit `eff2057` (98 KB of input took about 3 s; after the fix, 977 KB takes about 5 ms).
 - **The GitHub OIDC subject that never matched.** Source: desi-tongue PR #4.
 

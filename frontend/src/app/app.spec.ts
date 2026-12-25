@@ -42,13 +42,14 @@ describe('App', () => {
       'app-about',
       'app-tech',
       'app-playground',
+      'app-projects',
       'app-experience',
       'app-certifications',
       'app-hosting',
       'app-contact',
       'app-footer',
     ]);
-    expect(compiled.querySelector('main')?.children.length).toBe(8);
+    expect(compiled.querySelector('main')?.children.length).toBe(9);
   });
 
   it('should not lock page scroll on a first visit', async () => {
