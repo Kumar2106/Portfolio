@@ -5,4 +5,6 @@ export const environment = {
    * The CSP in src/index.html must allow its origin.
    */
   contactApiUrl: 'https://f50b2igl9b.execute-api.ap-south-1.amazonaws.com/prod/contact',
+  /** GET route of the same API: live status of the showcased projects. */
+  statusApiUrl: 'https://f50b2igl9b.execute-api.ap-south-1.amazonaws.com/prod/status',
 };
