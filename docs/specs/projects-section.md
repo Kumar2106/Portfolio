@@ -1,6 +1,6 @@
 # Spec: "Projects" section (build · maintain · notes)
 
-**Implementer:** Antigravity. **Reviewer:** Claude.
+**Implementer:** Claude. **Reviewer:** independent review agents, then Kumar.
 **Updated:** 2026-12-25, against `main` @ `928a9bd`. Pull `main` before you start.
 **Delivery:** two PRs to `main`, in this order. Don't merge them yourself.
 1. `feature/status-endpoint`: the backend route (part 2, Backend).
