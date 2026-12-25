@@ -1,10 +1,12 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "commonjs",
-    "moduleResolution": "node",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
     "lib": [
-      "es2022"
+      "es2022",
+      "esnext.disposable"
     ],
     "declaration": true,
     "strict": true,
