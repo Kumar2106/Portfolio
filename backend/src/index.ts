@@ -6,6 +6,7 @@ import {
   MAX_NAME_LENGTH,
   validateContactFields,
 } from './contact-rules';
+import { getStatus, STATUS_CACHE_MS } from './status';
 
 const sesClient = new SESClient({
   region: process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'us-east-1',
@@ -64,6 +65,19 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         service: 'portfolio-contact-service',
         timestamp: new Date().toISOString(),
       }),
+    };
+  }
+
+  // Live status of the showcased projects. Always 200: another site being down is not an error here,
+  // and a 5XX would set off this API's alarm. Nothing from the request is used.
+  if (event.httpMethod === 'GET' && (path === '/status' || path === '/status/')) {
+    return {
+      statusCode: 200,
+      headers: {
+        ...CORS_HEADERS,
+        'Cache-Control': `public, max-age=${STATUS_CACHE_MS / 1000}`,
+      },
+      body: JSON.stringify(await getStatus()),
     };
   }
 
