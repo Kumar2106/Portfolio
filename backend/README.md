@@ -10,10 +10,12 @@ It exposes a RESTful API via **Amazon API Gateway** backed by an **AWS Lambda fu
 
 ```mermaid
 graph LR
-    Client[Portfolio Frontend] -- POST /contact --> APIGW[API Gateway (HTTP/REST)]
-    APIGW -- Event Payload --> Lambda[AWS Lambda (Node.js 26)]
+    Client[Portfolio Frontend] -- POST /contact --> APIGW["API Gateway (REST)"]
+    APIGW -- Event Payload --> Lambda["AWS Lambda (Node.js 26)"]
     Lambda -- SendEmailCommand --> SES[Amazon SES<br/>no-reply@aditya.weinventify.com]
     SES -- Delivery --> Inbox[Owner inbox]
+    Client -- GET /status --> APIGW
+    Lambda -- Health checks --> Sites[Showcased projects]
 ```
 
 ### Key Highlights

@@ -27,7 +27,7 @@ Portfolio/
 │   └── package.json        # Backend dependencies & scripts
 ├── iac/                    # AWS Cloud Development Kit (CDK v2) Package
 │   ├── bin/                # CDK application entry point
-│   ├── lib/                # Infrastructure stack (S3, CloudFront OAC, Route53, SPA routing)
+│   ├── lib/                # Infrastructure stack (S3, CloudFront OAC, Route 53, deploy roles)
 │   ├── cdk.json            # CDK configuration & context
 │   └── package.json        # CDK dependencies & scripts
 ├── e2e/                    # Playwright smoke test of the built and the published site
@@ -39,7 +39,9 @@ Portfolio/
 
 ## 🌟 Key Features
 
-* **Interactive DevOps Playground:**
+* **Projects with Live Status:**
+  * Project cards, engineering notes, and a status board that shows whether the live demo and this site's own API are up, checked by the backend (`GET /status`).
+* **Interactive DevOps Playground** (simulated demos):
   * **System Architecture:** Cloud-native microservices flow (Spring Boot, Apache Kafka, PostgreSQL Aurora, Iceberg Lakehouse).
   * **AWS Cost Calculator:** Real-time infrastructure cost estimator with dynamic savings calculation.
   * **API Client Simulator:** Interactive HTTP request/response inspector with simulated payloads.
@@ -50,7 +52,7 @@ Portfolio/
   * Fully responsive mobile layout with an animated slide-in drawer menu and touch-optimized diagram exploration.
   * Adaptive container layout designed for ultra-wide monitors, MacBooks, and laptop viewports.
 * **Theme System:**
-  * Dark & Light modes with persistent `localStorage` preference and an eye-friendly initial theme selection modal.
+  * Dark & Light modes that follow the visitor's system setting until they pick one with the toggle, which is saved in `localStorage`.
 
 ---
 
@@ -60,7 +62,7 @@ Portfolio/
 * **Backend:** AWS SAM (Serverless Application Model), AWS Lambda (Node.js 26 / ARM64), Amazon API Gateway, Amazon SES
 * **Infrastructure as Code (IaC):** AWS CDK v2 (TypeScript), CloudFormation
 * **AWS Services:** Amazon S3 (Private), CloudFront CDN (Origin Access Control), Route 53, ACM (SSL/TLS), Lambda, API Gateway, SES
-* **Testing:** Vitest, Angular TestBed
+* **Testing:** Vitest, Angular TestBed, Playwright, CDK assertions
 * **CI/CD & Automation:** GitHub Actions (OIDC keyless authentication)
 
 ---
@@ -69,7 +71,7 @@ Portfolio/
 
 ### Prerequisites
 * Node.js 26 (the version CI and Lambda use)
-* npm `^10.0.0` or higher
+* npm (comes with Node.js)
 * AWS CLI configured (`aws configure` or SSO)
 
 ---
@@ -132,7 +134,7 @@ For more details, see the [IaC Documentation](iac/README.md).
 
 ### 3. Backend Contact Service (`backend/`)
 
-A serverless backend built with **AWS SAM**, exposing an API Gateway endpoint (`POST /contact`) backed by an AWS Lambda function that validates incoming submissions and delivers email notifications via Amazon SES.
+A serverless backend built with **AWS SAM**, exposing an API Gateway API backed by one AWS Lambda function. `POST /contact` validates form submissions and emails them via Amazon SES, `GET /status` reports whether the showcased projects are up, and `GET /health` is a simple health check.
 
 ```bash
 cd backend
