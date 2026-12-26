@@ -45,6 +45,35 @@ describe('Pipeline', () => {
     expect(pipeline['pipelineStatus']()).toBe('running');
   });
 
+  it('should follow the newest log line until the visitor scrolls up', () => {
+    const fixture = TestBed.createComponent(Pipeline);
+    const pipeline = fixture.componentInstance;
+    fixture.componentRef.setInput('active', true);
+    fixture.detectChanges();
+    const el = (fixture.nativeElement as HTMLElement).querySelector('.pipeline-console-window')!;
+    // jsdom has no layout: 20px per line in a 100px window
+    Object.defineProperty(el, 'clientHeight', { value: 100 });
+    Object.defineProperty(el, 'scrollHeight', {
+      get: () => 20 * el.querySelectorAll('.log-line').length,
+    });
+    const runTo = (ms: number) => {
+      vi.advanceTimersByTime(ms);
+      fixture.detectChanges();
+    };
+
+    pipeline['triggerPipelineDemo']();
+    runTo(6300);
+    expect(el.scrollTop).toBe(280);
+
+    pipeline['triggerPipelineDemo']();
+    runTo(4000);
+    el.scrollTop = 10;
+    el.dispatchEvent(new Event('scroll'));
+    runTo(2300);
+    expect(pipeline['pipelineStatus']()).toBe('success');
+    expect(el.scrollTop).toBe(10);
+  });
+
   it('should restart cleanly when triggered again mid-run', () => {
     const pipeline = TestBed.createComponent(Pipeline).componentInstance;
 

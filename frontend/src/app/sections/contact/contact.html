@@ -163,27 +163,28 @@
 
     <!-- Contact Form -->
     <div>
-      @if (formStatus() === 'success') {
-        <div class="form-success-alert">
-          <svg
-            aria-hidden="true"
-            width="48"
-            height="48"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-            <polyline points="22 4 12 14.01 9 11.01"></polyline>
-          </svg>
-          <h3>Message Sent Successfully!</h3>
-          <p>Thank you for reaching out. I'll get back to you as soon as possible.</p>
-        </div>
-      } @else {
-        @if (formStatus() === 'error') {
+      <!-- Always rendered, so screen readers announce a result when it appears inside -->
+      <div role="status">
+        @if (formStatus() === 'success') {
+          <div class="form-success-alert" tabindex="-1">
+            <svg
+              aria-hidden="true"
+              width="48"
+              height="48"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <h3>Message Sent Successfully!</h3>
+            <p>Thank you for reaching out. I'll get back to you as soon as possible.</p>
+          </div>
+        } @else if (formStatus() === 'error') {
           <div
             class="form-error-alert"
             style="
@@ -205,7 +206,12 @@
               }}
             </p>
           </div>
+        } @else if (invalidFields()) {
+          <!-- Moving focus says nothing when the visitor is already in the invalid field -->
+          <p class="sr-only">Message not sent. Please check: {{ invalidFields() }}.</p>
         }
+      </div>
+      @if (formStatus() !== 'success') {
         <form (submit)="onSubmit($event)" class="contact-form">
           <!-- Name -->
           <div class="form-group">
@@ -220,9 +226,13 @@
               class="form-control"
               [class.error]="formErrors.name()"
               placeholder="Alex Morgan"
+              autocomplete="name"
+              aria-required="true"
+              [attr.aria-invalid]="formErrors.name()"
+              [attr.aria-describedby]="formErrors.name() ? 'name-error' : null"
             />
             @if (formErrors.name()) {
-              <span class="error-message">Name is required</span>
+              <span class="error-message" id="name-error">Name is required</span>
             }
           </div>
 
@@ -239,9 +249,13 @@
               class="form-control"
               [class.error]="formErrors.email()"
               placeholder="alex@example.com"
+              autocomplete="email"
+              aria-required="true"
+              [attr.aria-invalid]="formErrors.email()"
+              [attr.aria-describedby]="formErrors.email() ? 'email-error' : null"
             />
             @if (formErrors.email()) {
-              <span class="error-message">Please enter a valid email address</span>
+              <span class="error-message" id="email-error">Please enter a valid email address</span>
             }
           </div>
 
@@ -257,9 +271,12 @@
               class="form-control"
               [class.error]="formErrors.message()"
               placeholder="Hey Kumar, let's connect..."
+              aria-required="true"
+              [attr.aria-invalid]="formErrors.message()"
+              [attr.aria-describedby]="formErrors.message() ? 'message-error' : null"
             ></textarea>
             @if (formErrors.message()) {
-              <span class="error-message">Message is required</span>
+              <span class="error-message" id="message-error">Message is required</span>
             }
           </div>
 
@@ -277,8 +294,13 @@
             />
           </div>
 
-          <!-- Submit Button -->
-          <button type="submit" class="btn btn-primary" [disabled]="formStatus() === 'sending'">
+          <!-- Submit Button: aria-disabled, because a disabled button would lose keyboard focus.
+               onSubmit ignores a second submit while one is being sent. -->
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [attr.aria-disabled]="formStatus() === 'sending' ? 'true' : null"
+          >
             @if (formStatus() === 'sending') {
               Sending...
             } @else {

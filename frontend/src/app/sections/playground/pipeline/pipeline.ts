@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnDestroy,
+  afterRenderEffect,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 
 import { PIPELINE_STEPS } from './pipeline.data';
 
@@ -20,12 +29,35 @@ export class Pipeline implements OnDestroy {
 
   private pipelineTimerRefs: ReturnType<typeof setTimeout>[] = [];
 
+  private readonly console = viewChild<ElementRef<HTMLElement>>('console');
+  /** Off while the visitor has scrolled up to read earlier lines. */
+  private followLog = true;
+
+  constructor() {
+    // Keep the newest line in view, also after coming back to this tab
+    afterRenderEffect(() => {
+      this.pipelineLogs();
+      const el = this.console()?.nativeElement;
+      if (el && this.followLog) {
+        el.scrollTop = el.scrollHeight;
+      }
+    });
+  }
+
   ngOnDestroy(): void {
     this.clearPipelineTimers();
   }
 
+  protected onConsoleScroll(): void {
+    const el = this.console()?.nativeElement;
+    if (el) {
+      this.followLog = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+    }
+  }
+
   protected triggerPipelineDemo(): void {
     this.clearPipelineTimers();
+    this.followLog = true;
     this.pipelineStatus.set('running');
     this.pipelineProgress.set(0);
     this.pipelineLogs.set([]);
