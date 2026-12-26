@@ -7,6 +7,7 @@ import { Hero } from './sections/hero/hero';
 import { About } from './sections/about/about';
 import { Tech } from './sections/tech/tech';
 import { Playground } from './sections/playground/playground';
+import { Projects } from './sections/projects/projects';
 import { Experience } from './sections/experience/experience';
 import { Certifications } from './sections/certifications/certifications';
 import { Hosting } from './sections/hosting/hosting';
@@ -21,6 +22,7 @@ import { Contact } from './sections/contact/contact';
     About,
     Tech,
     Playground,
+    Projects,
     Experience,
     Certifications,
     Hosting,

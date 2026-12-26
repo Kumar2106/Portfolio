@@ -1,0 +1,199 @@
+:host {
+  display: contents;
+}
+
+/* Project cards */
+.projects-grid,
+.notes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 1.5rem;
+}
+
+.project-card,
+.note-card,
+.status-board {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1.75rem;
+  transition: var(--transition-normal);
+}
+
+.project-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.project-card:hover,
+.note-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-color-hover);
+}
+
+.project-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.project-name {
+  font-size: 1.25rem;
+}
+
+.project-pitch,
+.note-summary {
+  color: var(--text-secondary);
+}
+
+.project-role,
+.project-note,
+.status-detail {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.project-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+}
+
+.project-stack li {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-primary);
+  background: var(--color-primary-glow);
+  border-radius: 6px;
+  padding: 0.25rem 0.6rem;
+}
+
+.project-problems {
+  padding-left: 1.1rem;
+  font-size: 0.95rem;
+}
+
+.project-problems li + li {
+  margin-top: 0.5rem;
+}
+
+.project-footer {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.project-link {
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.project-link:hover {
+  text-decoration: underline;
+}
+
+/* Status */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.status-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+[data-state='up'] .status-dot {
+  background: var(--color-success);
+}
+
+[data-state='down'] .status-dot {
+  background: var(--color-danger);
+}
+
+.projects-subtitle {
+  font-size: 1.35rem;
+  margin-bottom: 1.25rem;
+}
+
+.status-board {
+  margin-top: 2.5rem;
+}
+
+.status-message {
+  color: var(--color-danger);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.status-message:not(:empty) {
+  margin-bottom: 0.75rem;
+}
+
+.status-list {
+  list-style: none;
+}
+
+.status-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem 5rem 9rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.status-name {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.status-state {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+/* Notes */
+.notes {
+  margin-top: 2.5rem;
+}
+
+.note-title {
+  font-size: 1.05rem;
+  margin-bottom: 0.75rem;
+}
+
+.note-lesson {
+  margin-top: 0.75rem;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 640px) {
+  .project-card,
+  .note-card,
+  .status-board {
+    padding: 1.25rem;
+  }
+
+  .status-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem 0.75rem;
+  }
+}

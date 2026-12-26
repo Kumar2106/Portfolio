@@ -5,12 +5,30 @@ test('the page loads with no console errors and the contact form submits', async
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
   page.on('pageerror', (error) => errors.push(error.message));
 
+  // The status check is faked too: from localhost the real API would refuse it (CORS), and a project
+  // that happens to be down must not decide whether the site can be published
+  const checkedAt = new Date().toISOString();
+  await page.route('**/prod/status', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'access-control-allow-origin': '*' },
+      json: ['rangmaati', 'portfolio'].map((id) => ({
+        id,
+        name: id,
+        up: true,
+        httpStatus: 200,
+        latencyMs: 1,
+        checkedAt,
+      })),
+    }),
+  );
+
   // The API is faked, and no POST of any kind leaves the browser, so a run can never send an email
   const posts: string[] = [];
   await page.route('**/*', (route) => {
     const request = route.request();
     const isPost = request.method() === 'POST';
-    if (!isPost) return route.continue();
+    if (!isPost) return route.fallback();
     posts.push(request.url());
     return route.fulfill({
       status: 200,
@@ -22,6 +40,7 @@ test('the page loads with no console errors and the contact form submits', async
   const response = await page.goto('/');
   expect(response?.status()).toBe(200);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Kumar Aditya');
+  await expect(page.locator('#projects .status-row[data-state="up"]')).toHaveCount(2);
 
   await page.locator('#name').fill('Smoke Test');
   await page.locator('#email').fill('smoke@example.com');
