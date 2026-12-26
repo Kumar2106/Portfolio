@@ -180,7 +180,7 @@ Each pipeline runs its test/validate job on pull requests to `main` that match i
   5. Runs the same smoke test against the published site. The contact API is faked, so no email is sent. To run it locally, after building the frontend: `cd e2e && npm ci && PW_CHANNEL=chrome npm test`.
 
 ### 2. Backend Serverless API Pipeline (`.github/workflows/deploy-backend.yml`)
-- **Trigger**: Changes to `backend/**` or `.github/workflows/deploy-backend.yml` (or `workflow_dispatch` with a stage input).
+- **Trigger**: Changes to `backend/**` or `.github/workflows/deploy-backend.yml` (or `workflow_dispatch`, which always deploys the live `prod` stage).
 - **Process**:
   1. Runs the Vitest unit tests and compiles TypeScript.
   2. Validates the SAM template with `sam validate --lint` and runs `sam build`.

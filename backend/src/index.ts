@@ -123,10 +123,21 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       };
     }
 
+    // `null`, `5` and `[]` are valid JSON but not a form submission
+    if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+      return {
+        statusCode: 400,
+        headers: CORS_HEADERS,
+        body: JSON.stringify({ error: 'Request body must be a JSON object' }),
+      };
+    }
+
     const { name, email, message, website, elapsedMs } = payload;
 
     // Silent bot checks (honeypot and minimum submit time) before field validation
-    if (website !== undefined && website !== null && String(website).trim() !== '') {
+    // The form always sends a string, so any other type was not sent by the form either.
+    const honeypot = website ?? '';
+    if (typeof honeypot !== 'string' || honeypot.trim() !== '') {
       console.warn('contact: dropped submission', { reason: 'honeypot' });
       return successResponse();
     }
@@ -191,10 +202,13 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     const validEmail = email as string;
     const validMessage = message as string;
 
-    // Sanitize input
-    cleanName = validName.trim().replace(/[\r\n]/g, ' ');
+    // Sanitize input. toWellFormed: the SES client throws on half of a surrogate pair ("\ud800")
+    cleanName = validName
+      .toWellFormed()
+      .trim()
+      .replace(/[\r\n]/g, ' ');
     const cleanEmail = validEmail.trim().replace(/[\r\n]/g, '');
-    cleanMessage = validMessage.trim();
+    cleanMessage = validMessage.toWellFormed().trim();
 
     const timestamp = new Date().toUTCString();
 

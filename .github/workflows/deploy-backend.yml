@@ -14,16 +14,6 @@ on:
       - 'backend/**'
       - '.github/workflows/deploy-backend.yml'
   workflow_dispatch:
-    inputs:
-      stage:
-        description: 'Deployment Stage (prod, staging, dev)'
-        required: true
-        default: 'prod'
-        type: choice
-        options:
-          - prod
-          - staging
-          - dev
 
 # One run at a time per branch. Two merges close together used to start two deploys at once, and the
 # second failed because the stack was already mid-update. A run that is waiting is replaced by a newer
@@ -136,25 +126,17 @@ jobs:
 
       - name: Deploy SAM Application
         env:
-          INPUT_STAGE: ${{ inputs.stage }}
           AWS_REGION: ${{ secrets.AWS_REGION || 'ap-south-1' }}
           RECIPIENT_EMAIL: ${{ secrets.CONTACT_RECIPIENT_EMAIL }}
           SENDER_EMAIL: ${{ secrets.CONTACT_SENDER_EMAIL || 'no-reply@aditya.weinventify.com' }}
           LAMBDA_BOUNDARY_ARN: ${{ vars.LAMBDA_BOUNDARY_ARN }}
         run: |
-          STAGE="${INPUT_STAGE:-prod}"
-          case "$STAGE" in
-            prod|staging|dev) ;;
-            *)
-              echo "Error: Invalid stage '$STAGE'. Supported stages are: prod, staging, dev" >&2
-              exit 1
-              ;;
-          esac
-
           [ -n "$LAMBDA_BOUNDARY_ARN" ] || { echo "::error::Repository variable LAMBDA_BOUNDARY_ARN is not set (see iac/README.md, Backend Permissions Boundary Rollout)"; exit 1; }
           [ -n "$RECIPIENT_EMAIL" ] || { echo "::error::Repository secret CONTACT_RECIPIENT_EMAIL is not set (see backend/README.md)"; exit 1; }
 
           cd backend
+          # There is one stack with one API stage, and the site calls /prod. Deploying another
+          # StageName would replace it, so a second stage needs its own stack name and deploy role.
           sam deploy \
             --stack-name portfolio-contact-api \
             --capabilities CAPABILITY_IAM \
@@ -165,7 +147,7 @@ jobs:
             --parameter-overrides \
               RecipientEmail="$RECIPIENT_EMAIL" \
               SenderEmail="$SENDER_EMAIL" \
-              StageName="$STAGE" \
+              StageName=prod \
               LambdaPermissionsBoundaryArn="$LAMBDA_BOUNDARY_ARN"
 
       - name: Log Deployed API Endpoints

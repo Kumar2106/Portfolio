@@ -95,6 +95,85 @@ describe('Contact Form Lambda Handler', () => {
     expect(JSON.parse(response.body).error).toContain('Invalid JSON');
   });
 
+  // These used to throw inside the handler: a 500, which sets off the API 5XX alarm
+  it.each(['null', '5', '"text"', 'true', '[]'])(
+    'should return 400 when the body is valid JSON but not an object: %s',
+    async (body) => {
+      const response = await handler(createMockEvent({ body }));
+
+      expect(response.statusCode).toBe(400);
+      expect(JSON.parse(response.body).error).toBe('Request body must be a JSON object');
+      expect(mockSend).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([{ toString: 1, valueOf: 1 }, {}, [], 0, false])(
+    'should silently drop a honeypot value that is not a string: %j',
+    async (website) => {
+      const response = await handler(
+        createMockEvent({
+          body: JSON.stringify({
+            name: 'Alex',
+            email: 'alex@example.com',
+            message: 'Hello!',
+            website,
+            elapsedMs: 5000,
+          }),
+        }),
+      );
+
+      expect(response.statusCode).toBe(200);
+      expect(mockSend).not.toHaveBeenCalled();
+    },
+  );
+
+  it('should replace broken Unicode, which the SES client cannot encode', async () => {
+    const response = await handler(
+      createMockEvent({
+        body: '{"name":"A\\ud800","email":"alex@example.com","message":"Hi \\udc00 😀","elapsedMs":5000}',
+      }),
+    );
+
+    expect(response.statusCode).toBe(200);
+    const sent = JSON.stringify(mockSend.mock.calls[0][0]);
+    expect(() => encodeURIComponent(JSON.parse(sent).Message.Subject.Data)).not.toThrow();
+    expect(() => encodeURIComponent(JSON.parse(sent).Message.Body.Text.Data)).not.toThrow();
+    expect(() => encodeURIComponent(JSON.parse(sent).Message.Body.Html.Data)).not.toThrow();
+    expect(JSON.parse(sent).Message.Body.Text.Data).toContain('😀');
+  });
+
+  it.each([
+    'a..b@example.com',
+    '.a@example.com',
+    'a.@example.com',
+    'a<b@example.com',
+    'é@example.com',
+  ])('should return 400 for an address SES would refuse: %s', async (email) => {
+    const response = await handler(
+      createMockEvent({
+        body: JSON.stringify({ name: 'Alex', email, message: 'Hello!', elapsedMs: 5000 }),
+      }),
+    );
+
+    expect(response.statusCode).toBe(400);
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "o'brien+tag@mail.example.co.in",
+    'First.Last@EXAMPLE.com',
+    'a_b-c@xn--bcher-kva.example',
+  ])('should accept an ordinary address: %s', async (email) => {
+    const response = await handler(
+      createMockEvent({
+        body: JSON.stringify({ name: 'Alex', email, message: 'Hello!', elapsedMs: 5000 }),
+      }),
+    );
+
+    expect(response.statusCode).toBe(200);
+    expect(mockSend).toHaveBeenCalledTimes(1);
+  });
+
   it('should return 400 when name is missing or empty', async () => {
     const event = createMockEvent({
       body: JSON.stringify({
