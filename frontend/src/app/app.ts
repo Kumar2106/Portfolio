@@ -49,4 +49,14 @@ export class App {
       }
     });
   }
+
+  /**
+   * <main> can take focus only while the skip link is using it. With a permanent tabindex, a click on
+   * any text would focus <main> too, and the next Tab would jump back to the top of the page.
+   */
+  protected focusMain(main: HTMLElement): void {
+    main.tabIndex = -1;
+    main.focus();
+    main.addEventListener('blur', () => main.removeAttribute('tabindex'), { once: true });
+  }
 }

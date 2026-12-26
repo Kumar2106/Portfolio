@@ -240,8 +240,7 @@
   }
 
   code,
-  pre,
-  .code-font {
+  pre {
     font-family: var(--font-mono);
   }
 
@@ -396,6 +395,33 @@
   border: 0;
 }
 
+/* First stop for the keyboard; off-screen until it has focus */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 200;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: var(--btn-primary-text);
+  font-weight: 600;
+}
+
+.skip-link:not(:focus) {
+  transform: translateY(-200%);
+  opacity: 0;
+}
+
+/* The skip link's target: not a control, so no ring. The margin keeps it clear of the sticky header. */
+#main {
+  scroll-margin-top: 6rem;
+}
+
+#main:focus {
+  outline: none;
+}
+
 /* Sections General */
 section {
   padding: 5rem 0;
@@ -419,23 +445,6 @@ section {
 .section-title {
   font-size: 2.25rem;
   font-weight: 800;
-}
-
-/* Glass Cards */
-.glass-card {
-  background: var(--bg-card);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  padding: 2.5rem;
-  transition: var(--transition-normal);
-}
-
-.glass-card:hover {
-  background: var(--bg-card-hover);
-  border-color: var(--border-color-hover);
-  box-shadow: 0 10px 30px rgba(0, 229, 255, 0.04);
 }
 
 /* Tech Stack Tabs */
