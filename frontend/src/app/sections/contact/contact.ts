@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   MAX_EMAIL_LENGTH,
@@ -17,6 +26,9 @@ import { environment } from '../../../environments/environment';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Contact {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
   // Public contact email
   readonly contactEmail = 'ka09934147002@gmail.com';
 
@@ -45,10 +57,17 @@ export class Contact {
     email: signal(false),
     message: signal(false),
   };
+  /** The fields that failed the last check, for the screen reader announcement. */
+  protected readonly invalidFields = computed(() =>
+    (['name', 'email', 'message'] as const).filter((f) => this.formErrors[f]()).join(', '),
+  );
 
   // --- Contact Form Actions ---
   protected async onSubmit(event: Event): Promise<void> {
     event.preventDefault();
+    if (this.formStatus() === 'sending') {
+      return;
+    }
 
     // Reset status & errors
     this.formStatus.set('idle');
@@ -67,6 +86,7 @@ export class Contact {
     this.formErrors.message.set(messageError);
 
     if (nameError || emailError || messageError) {
+      this.focusAfterRender(nameError ? '#name' : emailError ? '#email' : '#message');
       return;
     }
 
@@ -92,12 +112,7 @@ export class Contact {
         });
 
         if (response.ok) {
-          this.formStatus.set('success');
-          this.contactForm.name.set('');
-          this.contactForm.email.set('');
-          this.contactForm.message.set('');
-          this.contactForm.website.set('');
-          this.formStartedAt = Date.now();
+          this.showSuccess();
         } else if (response.status === 429) {
           this.formErrorMessage.set(
             'Too many messages are being sent right now. Please wait a few seconds and try again.',
@@ -116,14 +131,29 @@ export class Contact {
       }
     } else {
       // Local development simulation fallback
-      setTimeout(() => {
-        this.formStatus.set('success');
-        this.contactForm.name.set('');
-        this.contactForm.email.set('');
-        this.contactForm.message.set('');
-        this.contactForm.website.set('');
-        this.formStartedAt = Date.now();
-      }, 1000);
+      setTimeout(() => this.showSuccess(), 1000);
     }
+  }
+
+  private showSuccess(): void {
+    // The form is about to be removed. Keep the keyboard position if it was in the form, but don't
+    // pull focus back from a visitor who has moved on.
+    const form = this.host.nativeElement.querySelector('form');
+    if (form?.contains(document.activeElement)) {
+      this.focusAfterRender('.form-success-alert');
+    }
+
+    this.formStatus.set('success');
+    this.contactForm.name.set('');
+    this.contactForm.email.set('');
+    this.contactForm.message.set('');
+    this.contactForm.website.set('');
+    this.formStartedAt = Date.now();
+  }
+
+  private focusAfterRender(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
+      injector: this.injector,
+    });
   }
 }

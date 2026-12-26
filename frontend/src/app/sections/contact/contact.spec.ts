@@ -50,6 +50,103 @@ describe('Contact', () => {
     expect(app['formStatus']()).toBe('success');
   });
 
+  describe('accessibility', () => {
+    async function render() {
+      const fixture = TestBed.createComponent(Contact);
+      const el = fixture.nativeElement as HTMLElement;
+      document.body.append(el);
+      await fixture.whenStable();
+      return { fixture, el, app: fixture.componentInstance };
+    }
+
+    function fillIn(app: Contact) {
+      app['contactApiUrl'] = 'https://api.example.test/contact';
+      app['contactForm'].name.set('Jane Doe');
+      app['contactForm'].email.set('jane@example.com');
+      app['contactForm'].message.set('Hello');
+    }
+
+    it('should link each error to its field and focus the first invalid one', async () => {
+      const { fixture, el, app } = await render();
+      app['contactForm'].name.set('Jane Doe');
+      await app['onSubmit'](new Event('submit'));
+      await fixture.whenStable();
+
+      expect(el.querySelector('#name')?.getAttribute('aria-invalid')).toBe('false');
+      expect(el.querySelector('#name')?.hasAttribute('aria-describedby')).toBe(false);
+      for (const id of ['email', 'message']) {
+        const field = el.querySelector(`#${id}`);
+        expect(field?.getAttribute('aria-invalid')).toBe('true');
+        const error = el.querySelector(`#${field?.getAttribute('aria-describedby')}`);
+        expect(error?.classList.contains('error-message'), id).toBe(true);
+      }
+      expect(document.activeElement?.id).toBe('email');
+      expect(el.querySelector('[role="status"]')?.textContent).toContain('check: email, message.');
+    });
+
+    it('should show each result inside a status region that is always present', async () => {
+      const { fixture, el, app } = await render();
+      const region = el.querySelector('[role="status"]');
+      expect(region?.textContent?.trim()).toBe('');
+
+      fillIn(app);
+      const fetchSpy = vi.mocked(globalThis.fetch);
+      const submit = async () => {
+        await app['onSubmit'](new Event('submit'));
+        await fixture.whenStable();
+        expect(el.querySelector('[role="status"]')).toBe(region);
+        return region?.textContent;
+      };
+
+      fetchSpy.mockResolvedValueOnce(new Response('{}', { status: 429 }));
+      expect(await submit()).toContain('Too many messages');
+      fetchSpy.mockResolvedValueOnce(new Response('{"error":"Name is required"}', { status: 400 }));
+      expect(await submit()).toContain('Name is required');
+      fetchSpy.mockResolvedValueOnce(new Response('not json', { status: 502 }));
+      expect(await submit()).toContain('Failed to deliver message');
+      fetchSpy.mockRejectedValueOnce(new TypeError('offline'));
+      expect(await submit()).toContain('Network error');
+      expect(await submit()).toContain('Message Sent Successfully');
+    });
+
+    it('should keep focus while sending, ignore a second submit, then focus the result', async () => {
+      const { fixture, el, app } = await render();
+      fillIn(app);
+      let respond!: (response: Response) => void;
+      const fetchSpy = vi
+        .mocked(globalThis.fetch)
+        .mockReturnValue(new Promise((resolve) => (respond = resolve)));
+      const button = el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      button.focus();
+
+      const sent = app['onSubmit'](new Event('submit'));
+      await fixture.whenStable();
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      expect(document.activeElement).toBe(button);
+      await app['onSubmit'](new Event('submit'));
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+      respond(new Response('{}'));
+      await sent;
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(el.querySelector('.form-success-alert'));
+    });
+
+    it('should not take focus from a visitor who has left the form', async () => {
+      const { fixture, el, app } = await render();
+      fillIn(app);
+      const elsewhere = document.createElement('button');
+      document.body.append(elsewhere);
+      elsewhere.focus();
+
+      await app['onSubmit'](new Event('submit'));
+      await fixture.whenStable();
+      expect(el.querySelector('.form-success-alert')).not.toBeNull();
+      expect(document.activeElement).toBe(elsewhere);
+      elsewhere.remove();
+    });
+  });
+
   it('should hide every icon from assistive technology in each form state', async () => {
     const fixture = TestBed.createComponent(Contact);
     const el = fixture.nativeElement as HTMLElement;

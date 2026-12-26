@@ -82,7 +82,7 @@
           </button>
         </div>
         <!-- Console output terminal panel -->
-        <div class="pipeline-console-window">
+        <div class="pipeline-console-window" #console (scroll)="onConsoleScroll()">
           @if (pipelineLogs().length === 0) {
             <div class="console-idle">
               Console idle. Click "Run Build Pipeline" to simulate a deployment...

@@ -11,7 +11,8 @@
 
 @media (max-width: 768px) {
   .pipeline-grid {
-    grid-template-columns: 1fr;
+    /* minmax: a long log line must wrap, not widen the column past the screen */
+    grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
   }
 }
@@ -98,6 +99,7 @@
 .log-line {
   animation: slideIn 0.1s ease-out forwards;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .progress-bar-bg {
