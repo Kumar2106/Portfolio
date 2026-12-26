@@ -31,7 +31,7 @@ graph LR
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js `^22.12.0` or `^24.0.0` (required by Vitest 5)
+- Node.js 26 (the version CI and Lambda use)
 - [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) 1.173 or newer (older versions reject the `nodejs26.x` runtime)
 - AWS CLI configured with active credentials (`aws sts get-caller-identity`)
 
