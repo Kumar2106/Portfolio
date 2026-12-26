@@ -10,9 +10,12 @@ export const MAX_NAME_LENGTH = 100;
 export const MAX_EMAIL_LENGTH = 254;
 export const MAX_MESSAGE_LENGTH = 5000;
 
-// Domain labels exclude '.', so every '.' has exactly one place to match and the regex can't
-// backtrack polynomially on crafted input (CodeQL js/polynomial-redos).
-export const EMAIL_REGEX = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+// Only plain ASCII addresses that SES accepts as Reply-To. Anything else (`a..b@x.com`, `a<b@x.com`)
+// would fail when sending, as a server error instead of a message the visitor can act on.
+// No part between dots can contain '.', so every '.' has exactly one place to match and the regex
+// can't backtrack polynomially on crafted input (CodeQL js/polynomial-redos).
+export const EMAIL_REGEX =
+  /^[\w!#$%&'*+/=?^`{|}~-]+(\.[\w!#$%&'*+/=?^`{|}~-]+)*@[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
 
 /** True when the value is not a string, or is empty after trimming. */
 export function isBlank(value: unknown): boolean {

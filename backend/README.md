@@ -126,7 +126,7 @@ The backend has a dedicated deployment pipeline (`.github/workflows/deploy-backe
 - **Trigger**: Changes in `backend/**` or `.github/workflows/deploy-backend.yml` (path-filtered to run independently from the frontend).
 - **Validation**: Runs Vitest unit tests, compiles TypeScript, and validates the SAM template (`sam validate --lint`).
 - **OIDC Deployment**: Uses keyless GitHub Actions OIDC (`AWS_BACKEND_ROLE_ARN`) to assume the deployment role, build the SAM package, and execute `sam deploy`.
-- **Manual Trigger**: Can be manually triggered via `workflow_dispatch` with custom stage inputs.
+- **Manual Trigger**: Can be run by hand via `workflow_dispatch`. It always deploys the live `prod` stage.
 
 #### Required GitHub Secrets & Variables
 - `AWS_BACKEND_ROLE_ARN`: IAM Role ARN for OIDC authentication (`GitHubActionsPortfolioBackendDeployRole`, output `BackendRoleArn` of `PortfolioOidcStack`).
