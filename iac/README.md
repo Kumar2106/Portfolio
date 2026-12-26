@@ -31,8 +31,8 @@ The infrastructure provisions a production-grade, highly available, and secure s
 5. **GitHub Actions OIDC Authentication (`PortfolioOidcStack`)**:
    - Provisions the OpenID Connect (OIDC) Identity Provider for `token.actions.githubusercontent.com`.
    - Creates two isolated, least-privilege IAM roles:
-     - `GitHubActionsPortfolioFrontendDeployRole`: Scoped to AWS CDK, S3 origin bucket, and CloudFront CDN.
-     - `GitHubActionsPortfolioBackendDeployRole`: Scoped to AWS SAM, CloudFormation, Lambda, and API Gateway.
+     - `GitHubActionsPortfolioFrontendDeployRole`: Can only assume the `cdk-portfolio-*` bootstrap roles and read their version from SSM.
+     - `GitHubActionsPortfolioBackendDeployRole`: Scoped to the `portfolio-contact-api` stack and its resources, plus API Gateway and the SAM packaging bucket.
 
 ---
 
@@ -58,10 +58,9 @@ npm run synth
 ```bash
 # Deploys OIDC provider and both frontend & backend IAM deploy roles using personal profile
 npx cdk deploy PortfolioOidcStack --profile personal
-
-# If the GitHub OIDC provider already exists in your AWS account:
-npx cdk deploy PortfolioOidcStack -c existingOidcProvider=true --profile personal
 ```
+
+If the GitHub OIDC provider was created **outside** this stack, add `-c existingOidcProvider=true`. Never add it once the stack has created the provider: the deploy would delete the provider, and both pipelines would lose access to AWS.
 Copy the stack outputs into your GitHub repository secrets:
 - `AWS_FRONTEND_ROLE_ARN`: Value of `FrontendRoleArn`
 - `AWS_BACKEND_ROLE_ARN`: Value of `BackendRoleArn`
@@ -108,7 +107,7 @@ Rollout order (run from `iac/`, and always pass `--profile personal` to `cdk syn
    - The site still loads.
 
 > [!NOTE]
-> If `PortfolioStack` later creates new resource types, `PortfolioCdkExecPolicy` must be extended in the same PR.
+> If `PortfolioStack` later creates new resource types, extend `PortfolioCdkExecPolicy` in the same PR and deploy `PortfolioOidcStack` by hand **before** merging: no workflow deploys that stack.
 
 #### Importing the live distribution (review item #1)
 **Done on 2026-12-22**; the steps are kept in case the resource ever has to be imported again. The distribution `E2GV3YO0H8G1TK` was made by hand. `lib/live-distribution.ts` models it field for field, and `cdk import` adopts it into `PortfolioStack` without changing it: no new distribution, no alias or DNS change. Run this **once**, by hand, from the PR branch that adds it, **before** that PR merges. Until it merges, merge nothing else to `main`: a CI deploy of the old template would drop the resource from the stack again (Retain means nothing is deleted, but the import would have to be redone).

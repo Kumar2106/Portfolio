@@ -28,10 +28,12 @@ Portfolio/
 ├── frontend/             # Angular 22 Single Page Application
 │   ├── src/              # Application source code
 │   └── package.json      # Frontend build and test scripts
+├── backend/              # Contact API (AWS SAM)
 ├── iac/                  # AWS CDK v2 Infrastructure Package
 │   ├── bin/              # CDK App entry point
 │   ├── lib/              # PortfolioStack construct definition
 │   └── package.json      # CDK dependencies & scripts
+├── e2e/                  # Playwright smoke test
 ├── .github/workflows/    # GitHub Actions CI/CD workflows
 └── README.md
 ```
@@ -75,16 +77,15 @@ Deployments are automated through **GitHub Actions** using **AWS OpenID Connect 
 
 | Role | Used by | Scope |
 | --- | --- | --- |
-| `GitHubActionsPortfolioFrontendDeployRole` | `deploy.yml` | CDK bootstrap roles, `Portfolio*` CloudFormation stacks, portfolio S3 bucket, CloudFront invalidation |
-| `GitHubActionsPortfolioBackendDeployRole` | `deploy-backend.yml` | `portfolio-*` SAM/CloudFormation stacks, SAM packaging bucket, Lambda, API Gateway, Lambda execution roles |
+| `GitHubActionsPortfolioFrontendDeployRole` | `deploy.yml` | Only assuming the `cdk-portfolio-*` deploy, file-publishing and lookup roles, and reading the bootstrap version from SSM. Those roles and `PortfolioCdkExecPolicy` do the rest |
+| `GitHubActionsPortfolioBackendDeployRole` | `deploy-backend.yml` | The `portfolio-contact-api` stack and its Lambda, execution role, alarms and SNS topic, plus API Gateway and the SAM packaging bucket |
 
 ```bash
 cd iac
 npx cdk deploy PortfolioOidcStack --profile personal
-
-# If the GitHub OIDC provider already exists in your account:
-npx cdk deploy PortfolioOidcStack -c existingOidcProvider=true --profile personal
 ```
+
+If the GitHub OIDC provider was created **outside** this stack, add `-c existingOidcProvider=true`. Never add it once the stack has created the provider: the deploy would delete the provider, and both pipelines would lose access to AWS.
 
 The exact IAM policies live in [`iac/lib/portfolio-oidc-stack.ts`](iac/lib/portfolio-oidc-stack.ts), which is the single source of truth.
 
@@ -95,14 +96,17 @@ Add these in GitHub (`Settings` -> `Secrets and variables` -> `Actions`).
 **Secrets**
 - `AWS_FRONTEND_ROLE_ARN`: the `FrontendRoleArn` stack output
 - `AWS_BACKEND_ROLE_ARN`: the `BackendRoleArn` stack output
+- `CONTACT_RECIPIENT_EMAIL`: inbox for contact form messages; the backend deploy stops without it
 - `AWS_REGION` (optional): defaults to `ap-south-1`
-- `CERTIFICATE_ARN`, `HOSTED_ZONE_ID` (optional): custom domain with a newly created distribution
-- `CONTACT_RECIPIENT_EMAIL`, `CONTACT_SENDER_EMAIL` (optional): contact API email addresses
+- `CONTACT_SENDER_EMAIL` (optional): sender on a verified SES domain, defaults to `no-reply@aditya.weinventify.com`
 
-**Variables** (optional; override the `cdk.json` context defaults)
+**Variables**
+- `LAMBDA_BOUNDARY_ARN`: the `LambdaBoundaryArn` stack output; the backend deploy stops without it
+
+Optional, overrides the `cdk.json` default:
 - `DOMAIN_NAME`: custom domain, e.g. `aditya.weinventify.com`
-- `DISTRIBUTION_ID`, `BUCKET_NAME`, `DISTRIBUTION_DOMAIN_NAME`: existing hosting resources to deploy into (all three must be set together)
-- `LAMBDA_BOUNDARY_ARN` (required for backend deployments): the `LambdaBoundaryArn` stack output
+
+Leave `DISTRIBUTION_ID`, `BUCKET_NAME` and `DISTRIBUTION_DOMAIN_NAME` unset: the live distribution is modelled in `iac/lib/live-distribution.ts`, and any other one stops the deploy. `CERTIFICATE_ARN` and `HOSTED_ZONE_ID` do nothing while `cdk.json` names that distribution.
 
 #### Backend Permissions Boundary Rollout
 `PortfolioOidcStack` enforces a permissions boundary (`PortfolioLambdaBoundary`) on any Lambda execution role managed by `GitHubActionsPortfolioBackendDeployRole` so the deploy role cannot escalate privileges by granting admin permissions to a Lambda function.
@@ -142,7 +146,7 @@ Rollout order (run from `iac/`, and always pass `--profile personal` to `cdk syn
    - The site still loads.
 
 > [!NOTE]
-> If `PortfolioStack` later creates new resource types (for example, once CDK owns the CloudFront distribution), `PortfolioCdkExecPolicy` must be extended in the same PR.
+> If `PortfolioStack` later creates new resource types or changes ones the policy doesn't cover, extend `PortfolioCdkExecPolicy` in the same PR and deploy `PortfolioOidcStack` by hand **before** merging. No workflow deploys that stack. CDK already manages the live CloudFront distribution (see [`iac/README.md`](iac/README.md)).
 
 ### Step 3: Automatic Deployment
 
