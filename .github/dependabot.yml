@@ -29,9 +29,9 @@ updates:
       # typescript-eslint only accepts TypeScript below 6.1. Remove once it supports 7.
       - dependency-name: typescript
         versions: [">=7"]
-      # Match the Node version in CI (24). Raise together with it.
+      # Match the Node version in CI and Lambda (26). Raise together with it.
       - dependency-name: "@types/node"
-        versions: [">=25"]
+        versions: [">=27"]
     open-pull-requests-limit: 5
     groups:
       backend-minor-patch:
@@ -45,9 +45,9 @@ updates:
       # typescript-eslint only accepts TypeScript below 6.1. Remove once it supports 7.
       - dependency-name: typescript
         versions: [">=7"]
-      # Match the Node version in CI (24). Raise together with it.
+      # Match the Node version in CI and Lambda (26). Raise together with it.
       - dependency-name: "@types/node"
-        versions: [">=25"]
+        versions: [">=27"]
     open-pull-requests-limit: 5
     groups:
       iac-minor-patch:

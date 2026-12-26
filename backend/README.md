@@ -2,7 +2,7 @@
 
 This package contains the **AWS Serverless Application Model (AWS SAM)** backend service for the Kumar Aditya Portfolio contact form.
 
-It exposes a RESTful API via **Amazon API Gateway** backed by an **AWS Lambda function** (Node.js 24) that validates incoming messages and dispatches notifications via **Amazon Simple Email Service (SES)**.
+It exposes a RESTful API via **Amazon API Gateway** backed by an **AWS Lambda function** (Node.js 26) that validates incoming messages and dispatches notifications via **Amazon Simple Email Service (SES)**.
 
 ---
 
@@ -11,7 +11,7 @@ It exposes a RESTful API via **Amazon API Gateway** backed by an **AWS Lambda fu
 ```mermaid
 graph LR
     Client[Portfolio Frontend] -- POST /contact --> APIGW[API Gateway (HTTP/REST)]
-    APIGW -- Event Payload --> Lambda[AWS Lambda (Node.js 24)]
+    APIGW -- Event Payload --> Lambda[AWS Lambda (Node.js 26)]
     Lambda -- SendEmailCommand --> SES[Amazon SES<br/>no-reply@aditya.weinventify.com]
     SES -- Delivery --> Inbox[Owner inbox]
 ```
