@@ -52,6 +52,50 @@ describe('App', () => {
     expect(compiled.querySelector('main')?.children.length).toBe(9);
   });
 
+  it('should start with a skip link to the main content', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    const first = compiled.querySelector('a, button, input, [tabindex]');
+    expect(first?.textContent).toBe('Skip to content');
+    const target = compiled.querySelector<HTMLElement>(first!.getAttribute('href')!)!;
+    expect(target.tagName).toBe('MAIN');
+
+    // Focusable only while in use: otherwise a click on any text would focus it as well
+    document.body.append(compiled);
+    expect(target.hasAttribute('tabindex')).toBe(false);
+    (first as HTMLElement).click();
+    expect(document.activeElement).toBe(target);
+    target.blur();
+    expect(target.hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('should never skip a heading level, on any tab', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const skipped = new Set<string>();
+    const check = () => {
+      let previous = 0;
+      for (const heading of Array.from(compiled.querySelectorAll('h1, h2, h3, h4, h5, h6'))) {
+        const level = Number(heading.tagName[1]);
+        if (level > previous + 1) {
+          skipped.add(`h${previous} to h${level}: ${heading.textContent?.trim()}`);
+        }
+        previous = level;
+      }
+    };
+
+    check();
+    for (const tab of Array.from(compiled.querySelectorAll<HTMLButtonElement>('.tab-btn'))) {
+      tab.click();
+      await fixture.whenStable();
+      check();
+    }
+    expect([...skipped]).toEqual([]);
+  });
+
   it('should not lock page scroll on a first visit', async () => {
     vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined });
     const fixture = TestBed.createComponent(App);
@@ -80,20 +124,20 @@ describe('App', () => {
     const uiState = TestBed.inject(UiStateService);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    const covered = [compiled.querySelector('main')!, compiled.querySelector('app-footer')!];
+    const covered = ['.skip-link', 'main', 'app-footer'].map((s) => compiled.querySelector(s)!);
     const header = compiled.querySelector('app-header')!;
 
-    expect(covered.map((el) => el.hasAttribute('inert'))).toEqual([false, false]);
+    expect(covered.map((el) => el.hasAttribute('inert'))).toEqual([false, false, false]);
 
     uiState.toggleMobileMenu();
     await fixture.whenStable();
-    expect(covered.map((el) => el.hasAttribute('inert'))).toEqual([true, true]);
+    expect(covered.map((el) => el.hasAttribute('inert'))).toEqual([true, true, true]);
     expect(header.hasAttribute('inert')).toBe(false);
     expect(header.closest('[inert]')).toBeNull();
 
     uiState.closeMobileMenu();
     await fixture.whenStable();
-    expect(covered.map((el) => el.hasAttribute('inert'))).toEqual([false, false]);
+    expect(covered.map((el) => el.hasAttribute('inert'))).toEqual([false, false, false]);
   });
 
   it('should hide every decorative SVG from assistive technology and name the two diagrams', async () => {

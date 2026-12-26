@@ -407,7 +407,7 @@
         (mouseenter)="hoveredHostingNode.set('client')"
         (mouseleave)="hoveredHostingNode.set(null)"
       >
-        <h4>
+        <h3>
           <svg
             aria-hidden="true"
             width="16"
@@ -424,7 +424,7 @@
             <line x1="12" y1="17" x2="12" y2="21" />
           </svg>
           User Browser
-        </h4>
+        </h3>
         <p>
           Initiates a secure connection to https://aditya.weinventify.com. Receives static assets
           cached globally for sub-second page rendering times.
@@ -438,7 +438,7 @@
         (mouseenter)="hoveredHostingNode.set('route53')"
         (mouseleave)="hoveredHostingNode.set(null)"
       >
-        <h4>
+        <h3>
           <svg
             aria-hidden="true"
             width="16"
@@ -457,7 +457,7 @@
             />
           </svg>
           Route 53 DNS
-        </h4>
+        </h3>
         <p>
           Resolves the custom subdomain aditya.weinventify.com using AWS's highly-available DNS,
           routing traffic directly to CloudFront via CNAME/Alias records.
@@ -471,7 +471,7 @@
         (mouseenter)="hoveredHostingNode.set('cloudfront')"
         (mouseleave)="hoveredHostingNode.set(null)"
       >
-        <h4>
+        <h3>
           <svg
             aria-hidden="true"
             width="16"
@@ -488,7 +488,7 @@
             <path d="M2 12l10 5 10-5" />
           </svg>
           CloudFront CDN
-        </h4>
+        </h3>
         <p>
           Caches website files at edge locations globally. Minimizes latency to near-zero, offloads
           origin requests, and mitigates DDoS attacks at the edge.
@@ -502,7 +502,7 @@
         (mouseenter)="hoveredHostingNode.set('acm')"
         (mouseleave)="hoveredHostingNode.set(null)"
       >
-        <h4>
+        <h3>
           <svg
             aria-hidden="true"
             width="16"
@@ -517,7 +517,7 @@
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
           </svg>
           AWS ACM
-        </h4>
+        </h3>
         <p>
           Automatically manages and provisions the SSL/TLS certificate used by CloudFront, ensuring
           all page transactions are encrypted via secure HTTPS.
@@ -531,7 +531,7 @@
         (mouseenter)="hoveredHostingNode.set('s3')"
         (mouseleave)="hoveredHostingNode.set(null)"
       >
-        <h4>
+        <h3>
           <svg
             aria-hidden="true"
             width="16"
@@ -548,7 +548,7 @@
             <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3" />
           </svg>
           Amazon S3 Bucket
-        </h4>
+        </h3>
         <p>
           Stores the built Angular SPA bundle. All public read access is disabled; files can only be
           read by CloudFront using secure Origin Access Control (OAC).

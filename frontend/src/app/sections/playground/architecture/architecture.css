@@ -15,7 +15,7 @@
   border-left-color: var(--color-secondary);
 }
 
-.arch-card h5 {
+.arch-card h3 {
   font-family: var(--font-mono);
   font-size: 0.85rem;
   text-transform: uppercase;
