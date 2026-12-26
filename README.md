@@ -68,7 +68,7 @@ Portfolio/
 ## 🚀 Getting Started
 
 ### Prerequisites
-* Node.js `^24.15.0` (the version CI and the Lambda use)
+* Node.js 26 (the version CI and Lambda use)
 * npm `^10.0.0` or higher
 * AWS CLI configured (`aws configure` or SSO)
 
