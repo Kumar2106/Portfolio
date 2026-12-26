@@ -32,7 +32,6 @@ const REQUEST_TIMEOUT_MS = 10_000;
 
 /** Shown until the API answers, so the board keeps its shape. */
 const SERVICES: readonly { id: StatusId; name: string }[] = [
-  { id: 'desi-tongue', name: 'Desi Tongue API' },
   { id: 'rangmaati', name: 'Rangmaati Sangrah API' },
   { id: 'portfolio', name: 'Portfolio contact API' },
 ];

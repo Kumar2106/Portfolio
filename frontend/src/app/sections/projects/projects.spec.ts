@@ -3,20 +3,12 @@ import { Projects } from './projects';
 
 const URL = 'https://api.example.test/status';
 
-const answer = (desiUp: boolean) => [
-  {
-    id: 'desi-tongue',
-    name: 'Desi Tongue API',
-    up: desiUp,
-    httpStatus: desiUp ? 200 : 503,
-    latencyMs: 812,
-    checkedAt: '2026-12-25T10:00:00.000Z',
-  },
+const answer = (rangmaatiUp: boolean) => [
   {
     id: 'rangmaati',
     name: 'Rangmaati Sangrah API',
-    up: true,
-    httpStatus: 200,
+    up: rangmaatiUp,
+    httpStatus: rangmaatiUp ? 200 : 503,
     latencyMs: 40,
     checkedAt: '2026-12-25T10:00:00.000Z',
   },
@@ -76,17 +68,11 @@ describe('Projects', () => {
     vi.unstubAllGlobals();
   });
 
-  it('should show the five projects and three notes, with this portfolio last', async () => {
+  it('should show the four projects and three notes, with this portfolio last', async () => {
     await create('');
 
     const names = Array.from(el.querySelectorAll('.project-name'), (n) => n.textContent!.trim());
-    expect(names).toEqual([
-      'Desi Tongue',
-      'Rangmaati Sangrah',
-      'AffectSense',
-      'LLM Gateway',
-      'This portfolio',
-    ]);
+    expect(names).toEqual(['Rangmaati Sangrah', 'AffectSense', 'LLM Gateway', 'This portfolio']);
     expect(el.querySelectorAll('.note-card').length).toBe(3);
     expect(el.textContent).toContain('Based on freellmapi (MIT)');
   });
@@ -95,7 +81,7 @@ describe('Projects', () => {
     await create('');
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(badges()).toEqual(['Unknown', 'Unknown', 'Unknown']);
+    expect(badges()).toEqual(['Unknown', 'Unknown']);
     expect(message()).toBe('');
   });
 
@@ -105,11 +91,10 @@ describe('Projects', () => {
 
     expect(fetchMock.mock.calls[0][0]).toBe(URL);
     expect(rows()).toEqual([
-      'Desi Tongue API|Down|812 ms|checked 0 s ago',
-      'Rangmaati Sangrah API|Up|40 ms|checked 0 s ago',
+      'Rangmaati Sangrah API|Down|40 ms|checked 0 s ago',
       'Portfolio contact API|Up||checked 0 s ago',
     ]);
-    expect(badges()).toEqual(['Down', 'Up', 'Up']);
+    expect(badges()).toEqual(['Down', 'Up']);
   });
 
   it('should keep the age current between checks', async () => {
@@ -131,7 +116,7 @@ describe('Projects', () => {
     await create();
 
     expect(message()).toBe('Status unavailable');
-    expect(badges()).toEqual(['Unknown', 'Unknown', 'Unknown']);
+    expect(badges()).toEqual(['Unknown', 'Unknown']);
   });
 
   it('should drop old results when a later check fails, and recover after that', async () => {
@@ -140,11 +125,11 @@ describe('Projects', () => {
 
     reply({}, 500);
     await settle(60_000);
-    expect(badges()).toEqual(['Unknown', 'Unknown', 'Unknown']);
+    expect(badges()).toEqual(['Unknown', 'Unknown']);
 
     reply(answer(true));
     await settle(60_000);
-    expect(badges()).toEqual(['Up', 'Up', 'Up']);
+    expect(badges()).toEqual(['Up', 'Up']);
     expect(message()).toBe('');
   });
 

@@ -19,11 +19,6 @@ interface Service {
 /** The only addresses that are ever called. Nothing from a request can add to or change this list. */
 const SERVICES: readonly Service[] = [
   {
-    id: 'desi-tongue',
-    name: 'Desi Tongue API',
-    url: 'https://desitongue.weinventify.com/api/health',
-  },
-  {
     id: 'rangmaati',
     name: 'Rangmaati Sangrah API',
     url: 'https://rangmaati-sangrah.weinventify.com/api/health',
