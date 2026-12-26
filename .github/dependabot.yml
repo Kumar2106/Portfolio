@@ -13,7 +13,7 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # typescript-eslint only accepts TypeScript below 6.1. Remove once it supports 7.
+      # Angular 22 and typescript-eslint only accept TypeScript below 6.1. Remove once both support 7.
       - dependency-name: typescript
         versions: [">=7"]
     open-pull-requests-limit: 5
