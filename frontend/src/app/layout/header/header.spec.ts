@@ -66,6 +66,9 @@ describe('Header', () => {
       const el = fixture.nativeElement as HTMLElement;
       const toggle = el.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!;
       const nav = el.querySelector<HTMLElement>('nav')!;
+      // jsdom's window is always 1024px wide, where header.css hides this button, and a hidden button
+      // cannot take focus. Show it as the mobile layout does.
+      toggle.style.display = 'flex';
       return { fixture, el, toggle, nav, uiState: TestBed.inject(UiStateService) };
     }
 
