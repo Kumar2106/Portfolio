@@ -2,6 +2,7 @@
 
 **Implementer:** Claude. **Reviewer:** independent review agents, then Kumar.
 **Updated:** 2026-12-25, against `main` @ `928a9bd`. Pull `main` before you start.
+**Changed 2026-12-26:** Desi Tongue's card and status check were removed while the project is offline. The engineering notes from that work stay.
 **Delivery:** two PRs to `main`, in this order. Don't merge them yourself.
 1. `feature/status-endpoint`: the backend route (part 2, Backend).
 2. `feature/projects-section`: everything else. Open it only after PR 1 is merged and deployed, because the live smoke test fails on console errors and `/status` must already answer.
@@ -27,16 +28,6 @@ At the moment the site shows simulated demos (the Playground) and job history, b
 ## 1. Build: project cards
 Each card has: name, one-line pitch, role, stack chips, 2–3 "hard problems solved" bullets, a **Live** link, and a status dot (see part 2). These repos are **private**, so there are no code links. Use **exactly** this content. Don't invent metrics or features.
 
-**Desi Tongue**: https://desitongue.weinventify.com
-- Pitch: Marketplace connecting Indian families abroad with tutors for their native languages.
-- Role: Solo, designed, built and deployed.
-- Stack: Angular · Java 21 on AWS Lambda (SnapStart) · PostgreSQL on RDS (IAM auth, Flyway) · AWS CDK · SAM · GitHub Actions OIDC.
-- Problems:
-  - Fixed a SnapStart snapshot failure the tests had missed: a library preloaded classes that weren't packaged, which only happens during the snapshot.
-  - Cut cold first requests from about 5 s to about 2 s by warming the request path and database code during init and doubling the memory.
-  - Made double booking impossible with Postgres exclusion constraints and idempotent booking requests.
-  - Built GDPR and India DPDP account deletion and data export, including children's data with parental consent.
-
 **Rangmaati Sangrah**: https://rangmaati-sangrah.weinventify.com
 - Pitch: A demo storefront for folk paintings and GI-tagged handicrafts from Bihar, with a sample catalogue.
 - Role: Solo.
@@ -58,12 +49,11 @@ Each card has: name, one-line pitch, role, stack chips, 2–3 "hard problems sol
 **Backend (PR 1: `backend/`, SAM, TypeScript):**
 - Add `GET /status` to the existing contact service: a new `Api` event in `template.yaml` and a branch in the handler in `src/index.ts`, next to `/health`. Put the checking logic in its own file, `src/status.ts`.
 - Use a **hard-coded allowlist** of exactly these URLs, and never take a URL from the request:
-  - `desi-tongue`, "Desi Tongue API": `https://desitongue.weinventify.com/api/health`
   - `rangmaati`, "Rangmaati Sangrah API": `https://rangmaati-sangrah.weinventify.com/api/health`
   - `portfolio`, "Portfolio contact API": this function itself. Report it as up without a network call.
 - Check them in parallel with the built-in `fetch` and a **3 s timeout** each. Return `[{ id, name, up: boolean, httpStatus: number | null, latencyMs: number | null, checkedAt: string }]`. Don't pass upstream response bodies through.
 - Any non-2xx response, network error or timeout is `up: false`. `/status` itself still returns **200**: a 5XX would set off the contact API's error alarm.
-- On 2026-12-25 Desi Tongue returned **503** (`database: unavailable`) and Rangmaati Sangrah returned 200. A down service must show as down. Don't hide it.
+- A down service must show as down. Don't hide it.
 - Cache results in memory for 60 s, and send `Cache-Control: public, max-age=60`.
 - Use the existing `CORS_HEADERS`. Add no new IAM permissions and keep the permissions boundary.
 - The API throttle is low and shared by all visitors (see `MethodSettings`). Don't raise the `POST /contact` limit.
@@ -97,5 +87,5 @@ There's no blog backend. The text lives in the data file.
 - [ ] `e2e/`: `npm test` passes against the local build.
 - [ ] `iac/`: `npm test` passes (build the frontend first).
 - [ ] The section looks right in dark and light themes, at 375 px, 1280 px and 2560 px wide.
-- [ ] The status board shows Desi Tongue as **down** while it returns 503.
+- [ ] The status board shows a service as **down** when its health check fails.
 - [ ] The PR description lists what changed and how you tested it.

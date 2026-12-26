@@ -12,7 +12,7 @@ test('the page loads with no console errors and the contact form submits', async
     route.fulfill({
       status: 200,
       headers: { 'access-control-allow-origin': '*' },
-      json: ['desi-tongue', 'rangmaati', 'portfolio'].map((id) => ({
+      json: ['rangmaati', 'portfolio'].map((id) => ({
         id,
         name: id,
         up: true,
@@ -40,7 +40,7 @@ test('the page loads with no console errors and the contact form submits', async
   const response = await page.goto('/');
   expect(response?.status()).toBe(200);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Kumar Aditya');
-  await expect(page.locator('#projects .status-row[data-state="up"]')).toHaveCount(3);
+  await expect(page.locator('#projects .status-row[data-state="up"]')).toHaveCount(2);
 
   await page.locator('#name').fill('Smoke Test');
   await page.locator('#email').fill('smoke@example.com');

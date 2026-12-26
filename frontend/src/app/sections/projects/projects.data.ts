@@ -1,5 +1,5 @@
 /** Ids match the services GET /status reports (backend/src/status.ts). */
-export type StatusId = 'desi-tongue' | 'rangmaati' | 'portfolio';
+export type StatusId = 'rangmaati' | 'portfolio';
 
 export interface Project {
   readonly name: string;
@@ -21,28 +21,6 @@ export interface EngineeringNote {
 }
 
 export const PROJECTS: readonly Project[] = [
-  {
-    name: 'Desi Tongue',
-    pitch: 'Marketplace connecting Indian families abroad with tutors for their native languages.',
-    role: 'Solo: designed, built and deployed',
-    stack: [
-      'Angular',
-      'Java 21 on AWS Lambda (SnapStart)',
-      'PostgreSQL on RDS (IAM auth, Flyway)',
-      'AWS CDK',
-      'SAM',
-      'GitHub Actions OIDC',
-    ],
-    problems: [
-      'Fixed a SnapStart snapshot failure the tests had missed: a library preloaded classes that weren’t packaged, which only happens during the snapshot.',
-      'Cut cold first requests from about 5 s to about 2 s by warming the request path and database code during init and doubling the memory.',
-      'Made double booking impossible with Postgres exclusion constraints and idempotent booking requests.',
-      'Built GDPR and India DPDP account deletion and data export, including children’s data with parental consent.',
-    ],
-    statusId: 'desi-tongue',
-    link: { href: 'https://desitongue.weinventify.com', label: 'Live site' },
-    upkeep: 'Oct 2026: added account deletion and data export.',
-  },
   {
     name: 'Rangmaati Sangrah',
     pitch:
