@@ -20,7 +20,7 @@
     "@angular/forms": "^22.3.4",
     "@angular/platform-browser": "^22.2.1",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
-    "@fontsource-variable/outfit": "5.3.1",
+    "@fontsource-variable/outfit": "6.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.9.1"
   },
